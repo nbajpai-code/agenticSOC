@@ -169,3 +169,18 @@ Obsidian argues that AI Security is fundamentally an **Identity** problem.
 - **2026-10-22** [ARTEX in the Wild: Storm-0940 Expands Targeting of IT and Software Vendors](https://www.wiz.io/blog/artex-in-the-wild-storm-0940-expands-targeting-of-it-and-software-vendors) - *Wiz Blog*
 - **2026-10-14** [Securing the Mission at Machine Speed: Wiz AI Agents Arrive in Wiz for Gov](https://www.wiz.io/blog/wiz-for-gov-agents-fedramp) - *Wiz Blog*
 - **2026-10-07** [How the Wiz Red Agent caught a Fortune 500 firm’s data exposure (that other tools missed)](https://www.wiz.io/blog/red-agent-financial-services-data-exposure) - *Wiz Blog*
+- **2026-11-30** [Securing the Agentic Endpoint: Wiz Workstation Sensor Enters Public Preview](https://www.wiz.io/blog/wiz-workstation-sensor-public-preview) - *Wiz Blog*
+- **2026-11-30** [Closing the Cloud Security Loop: From Detection to Prevention](https://www.wiz.io/blog/closing-the-cloud-security-loop-from-detection-to-prevention) - *Wiz Blog*
+- **2026-11-30** [Wiz at Re:Invent: Secure AI with the breadth, depth, and speed it demands](https://www.wiz.io/blog/wiz-at-reinvent-2026) - *Wiz Blog*
+- **2026-11-26** [Introducing Wiz ADR: Strengthening Cloud and AI Detection and Response with Application Context](https://www.wiz.io/blog/introducing-wiz-adr) - *Wiz Blog*
+- **2026-11-26** [A Feast for AI: What Wiz Agents are Thankful For](https://www.wiz.io/blog/what-wiz-agents-are-thankful-for) - *Wiz Blog*
+- **2026-11-25** [Inside Agentic Offensive Frameworks: Intent IDs](https://www.wiz.io/blog/agentic-offensive-frameworks-intent-ids-artex-cairn) - *Wiz Blog*
+- **2026-11-23** [Agentic Attacks: In The Wild](https://www.wiz.io/blog/agentic-attacks-artex-offensive-ai-frameworks) - *Wiz Blog*
+- **2026-11-17** [Microsoft agent-framework Compromised: Credential Stealer Targets Azure and CI Pipelines](https://www.wiz.io/blog/malicious-version-of-microsofts-agent-framework-published-to-pypi) - *Wiz Blog*
+- **2026-11-16** [Introducing the Wiz AI Security Agent](https://www.wiz.io/blog/introducing-wiz-ai-security-agent) - *Wiz Blog*
+- **2026-11-13** [The Green Agent POV: Formulating the Fix for an Exposed Container with Sensitive Data Access](https://www.wiz.io/blog/inside-green-agent-investigation) - *Wiz Blog*
+- **2026-11-10** [How to Evaluate AI Agent Cybersecurity Capabilities](https://www.wiz.io/blog/cyber-model-arena-ai-benchmark) - *Wiz Blog*
+- **2026-11-03** [The ROI of Agentic Remediation: Real-World Results with Wiz Green Agent](https://www.wiz.io/blog/green-agent-agentic-remediation) - *Wiz Blog*
+- **2026-11-02** [From Reactive to Proactive: Empowering SOC Teams with the Wiz Red and Blue Agents](https://www.wiz.io/blog/soc-alerts-red-and-blue-agents) - *Wiz Blog*
+- **2026-11-24** [Recent Trends and Tactics of Agentic AI Attacks](https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/) - *Palo Alto Networks Unit 42*
+- **2026-11-12** [Attackers Use Autonomous AI to Target Semiconductor, Defense and Civil Society Sectors](https://unit42.paloaltonetworks.com/cairn-framework-ai-autonomous-attacks/) - *Palo Alto Networks Unit 42*
