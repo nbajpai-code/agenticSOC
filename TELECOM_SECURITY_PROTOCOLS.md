@@ -99,14 +99,14 @@ This guide covers security vulnerabilities, defenses, and best practices for cri
 ---
 
 ## 🔄 Weekly Updates (Research & News)
-*Last Updated: 2026-11-25 18:22:19 UTC*
+*Last Updated: 2026-12-03 09:45:23 UTC*
 
 ### 📄 Latest Research (Arxiv)
+*   [The Revision Is the Evidence: Evolution-Aware Retrieval for Auditing 5G Security Standards](http://arxiv.org/abs/2611.39386v1) (2026-11-29)
 *   [Implementation of a 1D Gaussian-modulated CV-QKD under finite-size parameter estimation](http://arxiv.org/abs/2611.17250v1) (2026-11-12)
 *   [Finite-Key Readiness and Authentication-Key Replenishment in QKD-Assisted UAV Edge Computing](http://arxiv.org/abs/2611.14461v1) (2026-11-10)
 *   [Equivalent Non-linear Shift Register Transformations and Espresso](http://arxiv.org/abs/2610.25346v1) (2026-10-18)
-*   [Secure Quantum Handshakes: Quantum Network Verification Via Simon's Algorithm](http://arxiv.org/abs/2610.12209v1) (2026-10-08)
-*   [CV-QKD with noisy coherent states and realistic displacement receivers](http://arxiv.org/abs/2610.10414v1) (2026-10-07)
+*   [Secure Quantum Handshakes: Quantum Network Verification Via Simon's Algorithm](http://arxiv.org/abs/2610.12209v2) (2026-10-08)
 
 ### 📰 Latest News
 No telecom-specific news found this week.
