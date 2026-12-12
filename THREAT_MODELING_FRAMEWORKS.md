@@ -61,14 +61,14 @@ This guide serves as a comprehensive reference for three foundational threat mod
 ---
 
 ## 🔄 Weekly Updates (Research & News)
-*Last Updated: 2026-12-04 16:42:53 UTC*
+*Last Updated: 2026-12-12 01:17:08 UTC*
 
 ### 📄 Latest Research (Arxiv)
-*   [Generation of Cryptography Algorithms Using AI Agents](http://arxiv.org/abs/2612.05468v1) (2026-12-03)
-*   [Prompt Injection as a Systemic Vulnerability in LLM-Based Tools: Threat Models, Empirical Analysis, and Mitigation Strategies](http://arxiv.org/abs/2612.04847v1) (2026-12-03)
-*   [Hyenas: Scalable Repository-Wide Vulnerability Discovery with Coordinated Agents](http://arxiv.org/abs/2612.04546v1) (2026-12-02)
-*   [Intelligence as a Resource](http://arxiv.org/abs/2612.04545v1) (2026-12-02)
-*   [Probabilistic Robustness Certificates against Adversarial Attacks](http://arxiv.org/abs/2612.04159v1) (2026-12-02)
+*   [Weight Space Misfolding](http://arxiv.org/abs/2612.17230v1) (2026-12-10)
+*   [LASER: Layered Assessment of Supply-Chain Exposure and Recovery for Critical Energy Systems](http://arxiv.org/abs/2612.15905v1) (2026-12-09)
+*   [Dynamic Discriminative Residual Experts for Continual Adversarial Defense](http://arxiv.org/abs/2612.14569v1) (2026-12-09)
+*   [Agentic AI Systems as Digital Insiders: The MA-STITM Framework for Multi-Agent Insider Threat Detection and Control](http://arxiv.org/abs/2612.14289v1) (2026-12-09)
+*   [Agentic AI Red Teaming Framework in the Military Domain](http://arxiv.org/abs/2612.13035v1) (2026-12-08)
 
 ### 📰 Latest News
 No related news found this week.
