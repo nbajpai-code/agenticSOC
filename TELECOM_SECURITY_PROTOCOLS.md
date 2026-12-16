@@ -99,7 +99,7 @@ This guide covers security vulnerabilities, defenses, and best practices for cri
 ---
 
 ## 🔄 Weekly Updates (Research & News)
-*Last Updated: 2026-12-09 23:01:27 UTC*
+*Last Updated: 2026-12-16 18:37:17 UTC*
 
 ### 📄 Latest Research (Arxiv)
 *   [Beyond Signature Speed:Post-Quantum Attestation for Large-Scale PLC Deployments](http://arxiv.org/abs/2612.06716v1) (2026-12-04)
