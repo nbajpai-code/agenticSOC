@@ -61,14 +61,14 @@ This guide serves as a comprehensive reference for three foundational threat mod
 ---
 
 ## 🔄 Weekly Updates (Research & News)
-*Last Updated: 2026-12-12 01:17:08 UTC*
+*Last Updated: 2026-12-18 14:47:18 UTC*
 
 ### 📄 Latest Research (Arxiv)
-*   [Weight Space Misfolding](http://arxiv.org/abs/2612.17230v1) (2026-12-10)
-*   [LASER: Layered Assessment of Supply-Chain Exposure and Recovery for Critical Energy Systems](http://arxiv.org/abs/2612.15905v1) (2026-12-09)
-*   [Dynamic Discriminative Residual Experts for Continual Adversarial Defense](http://arxiv.org/abs/2612.14569v1) (2026-12-09)
-*   [Agentic AI Systems as Digital Insiders: The MA-STITM Framework for Multi-Agent Insider Threat Detection and Control](http://arxiv.org/abs/2612.14289v1) (2026-12-09)
-*   [Agentic AI Red Teaming Framework in the Military Domain](http://arxiv.org/abs/2612.13035v1) (2026-12-08)
+*   [Negotiation-Based Attacks on Language Model Agents](http://arxiv.org/abs/2612.29325v1) (2026-12-17)
+*   [Defining Software Development Pipeline Code Attacks](http://arxiv.org/abs/2612.25355v1) (2026-12-15)
+*   [Targeted Test Generation for Uncovering Cell-Embedded Hardware Trojans](http://arxiv.org/abs/2612.23340v1) (2026-12-14)
+*   [Would It Say That About Any System? Swap Tests Expose Generic Credit in LLM Threat-Model Evaluation](http://arxiv.org/abs/2612.23106v1) (2026-12-14)
+*   [Be Careful What LLM Agents Automate in HPC Scientific Workflows](http://arxiv.org/abs/2612.21307v1) (2026-12-14)
 
 ### 📰 Latest News
 No related news found this week.
