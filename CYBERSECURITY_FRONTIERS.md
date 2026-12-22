@@ -1,6 +1,6 @@
 # Frontiers in Cybersecurity Technology
 
-**Last Updated:** 2026-12-16 03:21:20 UTC
+**Last Updated:** 2026-12-22 15:27:41 UTC
 
 ## 🚀 Key Frontiers (2025-2026)
 *   **Agentic AI & Autonomous SOC**: AI models that plan and execute multi-step security workflows involved in detection, triage, and response.
@@ -10,22 +10,22 @@
 *   **Automated Moving Target Defense (AMTD)**: Dynamic shifting of attack surfaces to confuse adversaries.
 
 ## 📄 Latest Research (Arxiv)
-*   [FormalEcon: A Multi-Agent System for Formal Verification and Problem Solving in Economic Theory](http://arxiv.org/abs/2612.23709v1) (2026-12-15)
-*   [Agentic AI for Real-World Evidence-Driven Eligibility Optimization in Clinical Trials](http://arxiv.org/abs/2612.23428v1) (2026-12-14)
-*   [NeMo Safe Synthesizer: Multimodal Synthetic Time Series Generation for Sensitive Data](http://arxiv.org/abs/2612.23422v1) (2026-12-14)
-*   [AGCCD: Agentic Gripper and Controller Co-Design with Causal Failure Tracing](http://arxiv.org/abs/2612.23116v1) (2026-12-14)
-*   [Predict, Reconcile, Direct: Three Skills for Digital-Twin Enabled Agentic 6G Base Stations](http://arxiv.org/abs/2612.22426v1) (2026-12-14)
-*   [A Lifecycle Assurance Framework for Agentic Software with a Formally Analysed Decommissioning Phase](http://arxiv.org/abs/2612.22059v1) (2026-12-14)
-*   [Binary Black Hole Dynamics at Fifth Order in Newton's Constant](http://arxiv.org/abs/2612.21281v1) (2026-12-14)
-*   [Integrating Agentic AI and Spatial Computing for Adaptive Neurodevelopmental VR Therapy](http://arxiv.org/abs/2612.21143v1) (2026-12-13)
-*   [SSGM: A Framework and Evaluation Protocol for Governed Memory in Agentic AI Systems](http://arxiv.org/abs/2612.20681v1) (2026-12-13)
-*   [Standards-Guided Agentic AI for Work-Zone Inspection Using Connected Vehicle Data](http://arxiv.org/abs/2612.20481v1) (2026-12-13)
-*   [Chinese NGCC Algorithms: The First Week of AI Cryptanalysis](http://arxiv.org/abs/2612.20473v1) (2026-12-13)
-*   [A Learning-Based Perspective on the Computational Cost of Post-Quantum Cryptanalysis](http://arxiv.org/abs/2612.20304v1) (2026-12-12)
-*   [Agentic AI Optimization of a Verifiable $1/\sqrt{x}$ Quantum Circuit](http://arxiv.org/abs/2612.20052v1) (2026-12-12)
-*   [A Workforce Agent for Labor Market Question and Answering](http://arxiv.org/abs/2612.19497v1) (2026-12-11)
-*   [ToolHammer: Hijacking Agentic AI Tool-Calls via Rowhammer](http://arxiv.org/abs/2612.19419v1) (2026-12-11)
+*   [Agentic AI in System Identification: An Extensive Benchmark Study](http://arxiv.org/abs/2612.35346v1) (2026-12-21)
+*   [General entropy characterization from uniform refinement at two scales with the aid of Agentic AI](http://arxiv.org/abs/2612.34885v1) (2026-12-21)
+*   [SAMPO: A Self-Adaptive Reasoning Framework for UIE via Masked Preference Optimization](http://arxiv.org/abs/2612.34791v1) (2026-12-21)
+*   [Real-Time Adaptive Tour Recommendation with Agentic AI](http://arxiv.org/abs/2612.34647v1) (2026-12-21)
+*   [Smart-PhSoC: An Open-Source Agentic Framework for Photonic Integrated Circuit Automation](http://arxiv.org/abs/2612.33833v1) (2026-12-21)
+*   [Quality-Blind Detection of Settling in Agentic AI Loops](http://arxiv.org/abs/2612.33758v1) (2026-12-20)
+*   [Insuring Agentic AI: Delegated Authority, Commercial Liability and Residual Financial Risk](http://arxiv.org/abs/2612.33699v1) (2026-12-20)
+*   [Satellite-Direct-to-Smartphone Connectivity: Evolution, Enablers, and Agentic-AI Orchestration](http://arxiv.org/abs/2612.33698v1) (2026-12-20)
+*   [On the Impact of Quantum-Safe Authentication for Safety-Critical V2X Communications](http://arxiv.org/abs/2612.33376v1) (2026-12-20)
+*   [DYSMEFT: EFT constraints from Drell-Yan tails in the AI era](http://arxiv.org/abs/2612.33302v1) (2026-12-20)
+*   [Quantum-Reservoir Rydberg Atomic Receivers With Agentic Intelligence](http://arxiv.org/abs/2612.32049v1) (2026-12-19)
+*   [Reinforcement Learning for AI Agents with Frozen LLMs](http://arxiv.org/abs/2612.31743v1) (2026-12-18)
+*   [Privacy-First Multi-Agent AI Powered Virtual Counselor for SBIRT: Integrating Large Avatar Models with Zero-Retention Architectures](http://arxiv.org/abs/2612.31537v1) (2026-12-18)
+*   [The Principal-Agent Problem in Language Models: Small White-Box LMs Audit Black-Box LMs](http://arxiv.org/abs/2612.30868v1) (2026-12-18)
+*   [Benchmarking and Developing Optimized Agentic AI Workflows for Enterprise Customer Service in Dual-Control Environments](http://arxiv.org/abs/2612.30753v1) (2026-12-18)
 
 ## 📰 Latest Signal (News)
-*   [Supply Chain Attack on Engine Manufacturer Impacts Hundreds of Organizations](https://www.securityweek.com/supply-chain-attack-on-engine-manufacturer-impacts-hundreds-of-organizations/) - *SecurityWeek*
-*   [Webinar Today: Testing and Verifying AI Agents](https://www.securityweek.com/webinar-today-testing-and-verifying-ai-agents/) - *SecurityWeek*
+*   [Microsoft CEO Satya Nadella Takes Aim at AI Labs’ Pricing for Cyber Defense](https://www.securityweek.com/microsoft-ceo-satya-nadella-takes-aim-at-ai-labs-pricing-for-cyber-defense/) - *SecurityWeek*
+*   [AI Pushes Meta and Microsoft to Accelerate Post-Quantum Migration](https://www.securityweek.com/ai-pushes-meta-and-microsoft-to-accelerate-post-quantum-migration/) - *SecurityWeek*
