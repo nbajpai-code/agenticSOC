@@ -24,6 +24,11 @@ def main():
         type=str,
         help="Model name override (defaults to LLM_MODEL env var or provider default)",
     )
+    parser.add_argument(
+        "--hitl",
+        action="store_true",
+        help="Pause before the Response Agent for Human-in-the-Loop analyst approval",
+    )
     args = parser.parse_args()
 
     if args.provider:
@@ -39,7 +44,7 @@ def main():
         print("[Warning] ANTHROPIC_API_KEY not found in environment. The agents may fail to run.")
         print("Please set ANTHROPIC_API_KEY in your .env file.")
     
-    app = build_graph()
+    app = build_graph(enable_hitl=args.hitl)
     
     # Example Alert Data
     alert_input = args.alert if args.alert else (
@@ -59,10 +64,34 @@ def main():
     print("-" * 50)
     print("Starting Agentic SOC Workflow")
     print(f"Alert: {alert_input}")
+    if args.hitl:
+        print("Mode: Human-in-the-Loop (HITL) approval enabled before Response")
     print("-" * 50)
     
     try:
-        final_state = app.invoke(initial_state)
+        if args.hitl:
+            config = {"configurable": {"thread_id": "soc-session-1"}}
+            final_state = app.invoke(initial_state, config=config)
+            snapshot = app.get_state(config)
+
+            if snapshot.next and "response" in snapshot.next:
+                print("\n" + "=" * 50)
+                print("HITL APPROVAL GATE: Review Investigation Before Containment")
+                print("=" * 50)
+                print(f"Findings:\n{final_state.get('investigation_findings', 'None')}\n")
+                if final_state.get("mitre_techniques"):
+                    print(f"MITRE ATT&CK: {format_mitre_mappings(final_state['mitre_techniques'])}\n")
+
+                answer = input("Approve proceeding to Response / containment planning? [y/N]: ").strip().lower()
+                if answer in ("y", "yes"):
+                    app.update_state(config, {"human_approved": True, "containment_status": "approved"})
+                    final_state = app.invoke(None, config=config)
+                else:
+                    app.update_state(config, {"human_approved": False, "containment_status": "rejected"})
+                    print("\n>> Containment Halted by Analyst (HITL Rejected) <<")
+                    return
+        else:
+            final_state = app.invoke(initial_state)
         
         print("\n" + "-" * 50)
         print("Workflow Completed")

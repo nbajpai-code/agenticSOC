@@ -38,8 +38,10 @@ def response_agent(state: AgentState) -> dict:
     })
     
     print(f"[Agent] Response Plan: {response.content}")
-    
+
+    status = "approved" if state.get("human_approved") else "proposed"
     return {
         "response_plan": response.content,
-        "messages": [response]
+        "containment_status": status,
+        "messages": [response],
     }

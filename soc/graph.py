@@ -1,45 +1,58 @@
-from langgraph.graph import StateGraph, END
-from .state import AgentState
-from .agents.triage_agent import triage_agent
+from __future__ import annotations
+
+from typing import Optional
+
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, StateGraph
+
 from .agents.investigation_agent import investigation_agent
 from .agents.response_agent import response_agent
+from .agents.triage_agent import triage_agent
+from .state import AgentState
 
-def build_graph():
+
+def triage_routing(state: AgentState) -> str:
+    """Route confirmed incidents to investigation and dismiss false positives."""
+    decision = state.get("triage_decision")
+    if decision == "incident":
+        return "investigation"
+    print("\n[Graph] Alert routed to archive (False Positive).")
+    return END
+
+
+def build_graph(enable_hitl: bool = False, checkpointer: Optional[object] = None):
     """
-    Constructs the SOC Agent Graph.
+    Construct and compile the Agentic SOC LangGraph workflow.
+
+    When `enable_hitl=True`, compiles with a checkpointer (default `MemorySaver`)
+    and `interrupt_before=["response"]` so a human analyst can review investigation
+    findings and approve containment planning before the Response Agent executes.
     """
     workflow = StateGraph(AgentState)
-    
-    # Add Nodes
+
     workflow.add_node("triage", triage_agent)
     workflow.add_node("investigation", investigation_agent)
     workflow.add_node("response", response_agent)
-    
-    # Set Entry Point
+
     workflow.set_entry_point("triage")
-    
-    # Define Conditional Edges for Triage
-    def triage_routing(state: AgentState):
-        decision = state.get("triage_decision")
-        if decision == "incident":
-            return "investigation"
-        else:
-            print("\n[Graph] Alert routed to archive (False Positive).")
-            return END
 
     workflow.add_conditional_edges(
         "triage",
         triage_routing,
         {
             "investigation": "investigation",
-            END: END
-        }
+            END: END,
+        },
     )
-    
-    # Connect Remaining Edges
+
     workflow.add_edge("investigation", "response")
     workflow.add_edge("response", END)
-    
-    # Compile
-    app = workflow.compile()
-    return app
+
+    if enable_hitl:
+        cp = checkpointer if checkpointer is not None else MemorySaver()
+        return workflow.compile(checkpointer=cp, interrupt_before=["response"])
+
+    if checkpointer is not None:
+        return workflow.compile(checkpointer=checkpointer)
+
+    return workflow.compile()
