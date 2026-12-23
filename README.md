@@ -4,6 +4,7 @@
 
 **Multi-Agent Security Operations Center built with LangGraph & LangChain — plus an Automated Cybersecurity Intelligence Hub**
 
+[![CI](https://github.com/nbajpai-code/agenticSOC/actions/workflows/ci.yml/badge.svg)](https://github.com/nbajpai-code/agenticSOC/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Stateful%20Workflow-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langgraph)
 [![LangChain](https://img.shields.io/badge/LangChain-Tool%20Calling-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langchain)
@@ -74,6 +75,12 @@ cp .env.example .env
 ```bash
 # Run with the built-in brute-force login alert (IP 192.168.1.50 -> admin)
 python main.py
+
+# Run with Human-in-the-Loop (HITL) analyst approval before Response Agent
+python main.py --hitl
+
+# Switch model providers (openai | anthropic | ollama)
+python main.py --provider ollama --model llama3.1
 
 # Or pass your own custom SIEM alert
 python main.py --alert "Critical Alert: Outbound C2 beacon detected from host web-03 to 192.168.1.50 with hash bad_hash"
@@ -154,12 +161,15 @@ This repository automatically tracks new security research, industry shifts, and
 
 ## 🗺️ Roadmap & Contributing
 
-Contributions, issues, and PRs are very welcome! Planned milestones:
-- [ ] Add **Human-in-the-Loop (HITL)** approval gate in LangGraph before executing containment actions
-- [ ] Add support for local/open-weight models via **Ollama** & **Anthropic Claude** alongside OpenAI
-- [ ] Add **structured JSON output** (Pydantic schemas) for Triage decisions and Response plans
-- [ ] Add **real optional tool connectors** (VirusTotal API v3, AbuseIPDB, Elastic/Splunk)
-- [ ] Add **pytest unit tests & evaluation harness** for triage accuracy (false-positive vs. true-positive suite)
+Contributions, issues, and PRs are very welcome! Milestones:
+- [x] Add **Human-in-the-Loop (HITL)** approval gate in LangGraph before executing containment actions (`--hitl`)
+- [x] Add support for local/open-weight models via **Ollama** & **Anthropic Claude** alongside OpenAI (`soc/llm.py`)
+- [x] Add **structured JSON output** (Pydantic `TriageResult` schema) for Triage decisions, severity, and confidence
+- [x] Add **real optional tool connectors** (VirusTotal API v3 & AbuseIPDB with automatic mock fallback)
+- [x] Add **MITRE ATT&CK technique mapping** to Investigation and Response outputs (`soc/mitre.py`)
+- [x] Add **pytest unit tests & GitHub Actions CI** for LangGraph routing, HITL, tools, and MITRE mapping
+- [ ] Add live SIEM connectors (Microsoft Sentinel, Splunk, Elastic Security)
+- [ ] Add evaluation benchmark suite for triage precision/recall across realistic alert corpora
 
 See open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
 
