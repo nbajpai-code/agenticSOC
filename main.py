@@ -1,6 +1,7 @@
 import os
 import argparse
 from soc.graph import build_graph
+from soc.mitre import format_mitre_mappings
 
 try:
     from dotenv import load_dotenv
@@ -74,6 +75,8 @@ def main():
             print(f"Triage: {severity}{conf_str} — {final_state.get('triage_rationale')}")
 
         if final_state.get("triage_decision") == "incident":
+            if final_state.get("mitre_techniques"):
+                print(f"MITRE ATT&CK: {format_mitre_mappings(final_state['mitre_techniques'])}")
             print("\n>> Final Response Plan <<\n")
             print(final_state.get("response_plan"))
         else:

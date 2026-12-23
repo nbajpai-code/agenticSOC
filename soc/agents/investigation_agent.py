@@ -5,6 +5,7 @@ from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
 from ..llm import get_llm
+from ..mitre import format_mitre_mappings, map_text_to_mitre
 from ..state import AgentState
 from ..tools.mock_tools import mock_tools_list
 
@@ -32,8 +33,15 @@ def investigation_agent(state: AgentState) -> dict:
     agent_executor = AgentExecutor(agent=agent, tools=mock_tools_list, verbose=True)
 
     result = agent_executor.invoke({"input": f"Alert Data: {state['alert_data']}"})
+    findings = result["output"]
+    combined_context = f"{state.get('alert_data', '')}\n{findings}"
+    techniques = map_text_to_mitre(combined_context)
+
+    if techniques:
+        print(f"[Agent] Mapped MITRE ATT&CK Techniques: {format_mitre_mappings(techniques)}")
 
     return {
-        "investigation_findings": result["output"],
-        "messages": [SystemMessage(content=result["output"])],
+        "investigation_findings": findings,
+        "mitre_techniques": techniques,
+        "messages": [SystemMessage(content=findings)],
     }

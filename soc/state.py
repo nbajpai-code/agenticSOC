@@ -40,4 +40,5 @@ class AgentState(TypedDict, total=False):
     triage_confidence: float
     triage_rationale: str
     investigation_findings: str
+    mitre_techniques: List[dict]
     response_plan: str
