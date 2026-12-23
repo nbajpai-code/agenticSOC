@@ -48,7 +48,13 @@ def main():
         print("\n" + "-" * 50)
         print("Workflow Completed")
         print("-" * 50)
-        
+
+        if final_state.get("triage_rationale"):
+            confidence = final_state.get("triage_confidence")
+            conf_str = f" ({confidence:.0%} confidence)" if isinstance(confidence, (int, float)) else ""
+            severity = str(final_state.get("triage_severity", "unknown")).upper()
+            print(f"Triage: {severity}{conf_str} — {final_state.get('triage_rationale')}")
+
         if final_state.get("triage_decision") == "incident":
             print("\n>> Final Response Plan <<\n")
             print(final_state.get("response_plan"))
