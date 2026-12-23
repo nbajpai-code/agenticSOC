@@ -12,13 +12,31 @@ except ImportError:
 def main():
     parser = argparse.ArgumentParser(description="Agentic SOC Simulation")
     parser.add_argument("--alert", type=str, help="Alert description for simulation", required=False)
+    parser.add_argument(
+        "--provider",
+        type=str,
+        choices=["openai", "anthropic", "ollama"],
+        help="LLM provider override (defaults to LLM_PROVIDER env var or 'openai')",
+    )
+    parser.add_argument(
+        "--model",
+        type=str,
+        help="Model name override (defaults to LLM_MODEL env var or provider default)",
+    )
     args = parser.parse_args()
 
-    # ensure API key is set
-    if not os.getenv("OPENAI_API_KEY"):
+    if args.provider:
+        os.environ["LLM_PROVIDER"] = args.provider
+    if args.model:
+        os.environ["LLM_MODEL"] = args.model
+
+    provider = os.getenv("LLM_PROVIDER", "openai").strip().lower()
+    if provider == "openai" and not os.getenv("OPENAI_API_KEY"):
         print("[Warning] OPENAI_API_KEY not found in environment. The agents may fail to run.")
         print("Please create a .env file with OPENAI_API_KEY=sk-...")
-        # For demo purposes, we might want to stop here, but let's try to run so the user sees the error or can set it.
+    elif provider == "anthropic" and not os.getenv("ANTHROPIC_API_KEY"):
+        print("[Warning] ANTHROPIC_API_KEY not found in environment. The agents may fail to run.")
+        print("Please set ANTHROPIC_API_KEY in your .env file.")
     
     app = build_graph()
     

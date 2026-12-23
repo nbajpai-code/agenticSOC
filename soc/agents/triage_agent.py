@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from langchain_core.messages import AIMessage
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
 
+from ..llm import get_llm
 from ..state import AgentState, TriageResult
 
 
@@ -14,7 +14,7 @@ def triage_agent(state: AgentState) -> dict:
     """
     print("\n[Agent] Triage Agent is analyzing the alert...")
 
-    llm = ChatOpenAI(model="gpt-4o", temperature=0)
+    llm = get_llm(temperature=0)
     structured_llm = llm.with_structured_output(TriageResult)
 
     prompt = ChatPromptTemplate.from_messages([

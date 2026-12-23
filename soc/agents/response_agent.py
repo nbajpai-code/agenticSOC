@@ -1,14 +1,18 @@
-from langchain_openai import ChatOpenAI
+from __future__ import annotations
+
 from langchain_core.prompts import ChatPromptTemplate
+
+from ..llm import get_llm
 from ..state import AgentState
 
-def response_agent(state: AgentState):
+
+def response_agent(state: AgentState) -> dict:
     """
     Proposes a response plan based on the investigation findings.
     """
     print("\n[Agent] Response Agent is drafting a remediation plan...")
-    
-    llm = ChatOpenAI(model="gpt-4o", temperature=0)
+
+    llm = get_llm(temperature=0)
     
     prompt = ChatPromptTemplate.from_messages([
         ("system", "You are a SOC Responder. Based on the Investigation Findings, propose a set of remediation actions (e.g., block IP, reset password, isolate host). Output a concise plan."),
