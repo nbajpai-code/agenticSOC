@@ -1,60 +1,168 @@
-# Agentic SOC Reference Architecture
+<div align="center">
 
-This repository contains a reference implementation of an Agentic Security Operations Center (SOC) using **LangChain** and **LangGraph**.
+# 🛡️ Agentic SOC Reference Architecture
 
-It demonstrates a multi-agent workflow where specialized AI agents collaborate to handle security alerts:
+**Multi-Agent Security Operations Center built with LangGraph & LangChain — plus an Automated Cybersecurity Intelligence Hub**
 
-1.  **Triage Agent**: Analyzes raw alerts to determine severity and validity.
-2.  **Investigation Agent**: Gathers context using (mock) security tools like SIEM logs and Threat Intel.
-3.  **Response Agent**: Proposes remediation actions based on the investigation.
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-Stateful%20Workflow-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langgraph)
+[![LangChain](https://img.shields.io/badge/LangChain-Tool%20Calling-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langchain)
+[![Automated Intel](https://img.shields.io/badge/Threat%20Intel-8%20Auto--Updated%20Feeds-7aa2f7?style=flat-square&logo=githubactions&logoColor=white)](#-automated-cybersecurity-intelligence-hub)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green?style=flat-square)](LICENSE)
 
-## Architecture
+</div>
+
+---
+
+## Why This Repo?
+
+Security Operations Centers drown in alert fatigue, while most AI agent demos stop at a single prompt. **agenticSOC** provides:
+
+1. **A runnable, modular 3-agent SOC pipeline** (`Triage → Investigation → Response`) orchestrated with **LangGraph**, complete with mock SIEM, Threat Intel, and Firewall tools so you can run and test locally in under 60 seconds without live SIEM credentials.
+2. **An automated cybersecurity research & threat-intelligence hub** maintained by 8 GitHub Actions workflows covering CISO talks, academic security papers, market reports, threat modeling, and telecom security.
+
+---
+
+## 🏗️ Multi-Agent Architecture
 
 ```mermaid
-graph TD
-    Start([Alert In]) --> Triage
-    Triage -- "False Positive" --> End([End w/ Note])
-    Triage -- "Incident" --> Investigation
-    Investigation --> Response
-    Response --> End
+flowchart TD
+    Alert(["🚨 Incoming SIEM Alert<br/>(CLI --alert or default payload)"]) --> Triage["🔍 Triage Agent<br/>(Tier 1 Analyst · GPT-4o)"]
+    Triage -- "false_positive" --> Dismiss(["✅ Alert Dismissed<br/>Logged w/ Triage Rationale"])
+    Triage -- "incident" --> Invest["🕵️ Investigation Agent<br/>(Tool-Calling AgentExecutor)"]
+
+    Invest <--> Logs[("📜 search_sim_logs<br/>Mock SIEM Logs")]
+    Invest <--> VT[("🧪 virustotal_lookup<br/>Mock Threat Intel")]
+    Invest <--> FW[("🧱 firewall_block_ip<br/>Mock Firewall Action")]
+
+    Invest --> Response["⚡ Response Agent<br/>(Remediation Planner)"]
+    Response --> Plan(["📋 Incident Response Plan<br/>Containment · Eradication · Recovery"])
 ```
 
-## Features
+### Shared State (`soc/state.py`)
+All agents communicate through a typed LangGraph `AgentState`:
+- `alert_data` — raw alert text, severity, and source metadata
+- `messages` — append-only LangChain conversation history
+- `triage_decision` — routed `"incident"` vs. `"false_positive"`
+- `investigation_findings` — correlated SIEM + threat intelligence evidence
+- `response_plan` — structured remediation steps for analyst approval
 
-- **Stateful Workflow**: Uses `LangGraph` to maintain context (alert data, investigation findings) across agent steps.
-- **Mock Tools**: Includes simulated tools for `search_logs`, `virustotal_lookup`, and `firewall_block_ip` to demonstrate tool use without needing live API keys.
-- **Extensible**: Designed to be easily adapted to real integrations (Splunk, Microsoft Sentinel, etc.).
+---
 
-## Setup
+## ⚡ Quickstart (60 Seconds)
 
-1.  Clone the repository.
-2.  Install dependencies:
-    ```bash
-    pip install -r requirements.txt
-    ```
-3.  Run the demo:
-    ```bash
-    python main.py
-    ```
+### 1. Clone & Create a Virtual Environment
+```bash
+git clone https://github.com/nbajpai-code/agenticSOC.git
+cd agenticSOC
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+```
 
-## Project Structure
+### 2. Install Minimal Dependencies
+```bash
+pip install -r requirements.txt
+```
 
-- `main.py`: Entry point for the simulation.
-- `soc/`: Core package.
-    - `graph.py`: Defines the LangGraph workflow.
-    - `state.py`: Defines the shared application state.
-    - `agents/`: Agent implementations (prompts and logic).
-    - `tools/`: Tool definitions.
- 
-## Documentation & Reference Guides
+### 3. Configure Your API Key
+```bash
+cp .env.example .env
+# Edit .env and set OPENAI_API_KEY=sk-...
+```
 
-- [Malware Analysis Resources & Methodology](file:///Users/nirajbajpai/.gemini/antigravity/scratch/agenticSOC/MALWARE_ANALYSIS_RESOURCES.md) - A comprehensive guide on malware analysis stages, isolated lab configuration, dynamic/static analysis tooling, and step-by-step investigation workflow.
+### 4. Run the SOC Pipeline
+```bash
+# Run with the built-in brute-force login alert (IP 192.168.1.50 -> admin)
+python main.py
 
-## EC COUNCIL GITHUB
+# Or pass your own custom SIEM alert
+python main.py --alert "Critical Alert: Outbound C2 beacon detected from host web-03 to 192.168.1.50 with hash bad_hash"
+```
 
-- https://github.com/ec-council-learning/Agentic-AI-for-Cybersecurity
+### Example Output
+```text
+--- Triage Result: INCIDENT ---
+--- Investigation Findings ---
+- SIEM logs confirm 5 consecutive failed logins for 'admin' from 192.168.1.50 followed by a successful login.
+- Threat Intel (VirusTotal mock) flags 192.168.1.50 as malicious (high-confidence scanner/brute-force source).
 
-## LANGSMITH HUB
+--- Proposed Response Plan ---
+1. Containment: Block source IP 192.168.1.50 at perimeter firewall and revoke active 'admin' sessions.
+2. Eradication: Reset 'admin' credentials, audit newly created keys/accounts, and inspect host logs.
+3. Recovery & Hardening: Enforce MFA on privileged accounts and add brute-force rate-limiting rules.
+```
 
-- https://smith.langchain.com/hub/hardkothari/prompt-maker
+---
 
+## 🔌 Adapting to Real SIEM / SOAR Integrations
+
+All external lookups live in [`soc/tools/mock_tools.py`](soc/tools/mock_tools.py) as standard LangChain `@tool` functions (`search_sim_logs`, `virustotal_lookup`, `firewall_block_ip`). To connect production tools:
+
+1. Replace the mock function body with your real SDK/API call (e.g., **Splunk**, **Microsoft Sentinel**, **Elastic Security**, **VirusTotal API v3**, **CrowdStrike Falcon**, or **Palo Alto Cortex**).
+2. Add a **Human-in-the-Loop (HITL)** LangGraph `interrupt_before=["response"]` checkpoint before enabling active containment tools like firewall blocks.
+
+---
+
+## 📁 Repository Layout
+
+```text
+agenticSOC/
+├── main.py                      # CLI entrypoint (--alert)
+├── requirements.txt             # Lightweight runtime dependencies
+├── .env.example                 # Environment variable template
+├── soc/
+│   ├── state.py                 # LangGraph AgentState TypedDict
+│   ├── graph.py                 # StateGraph definition & conditional routing
+│   ├── agents/
+│   │   ├── triage_agent.py      # Tier 1 alert classification
+│   │   ├── investigation_agent.py # Tool-calling alert enrichment
+│   │   └── response_agent.py    # Remediation plan generator
+│   └── tools/
+│       └── mock_tools.py        # Simulated SIEM, VirusTotal & Firewall tools
+├── papers/                      # Python fetchers for automated security intel
+├── talks/                       # CISO talks fetcher
+├── red/                         # Red-team papers, offensive tooling & references
+└── .github/workflows/           # 8 scheduled GitHub Actions intel pipelines
+```
+
+---
+
+## 📡 Automated Cybersecurity Intelligence Hub
+
+This repository automatically tracks new security research, industry shifts, and executive talks via GitHub Actions:
+
+| Feed / Guide | Description |
+| :--- | :--- |
+| **[RESEARCH_PAPERS.md](RESEARCH_PAPERS.md)** | Auto-updated academic & arXiv cybersecurity research papers |
+| **[AGENTIC_SOC_MARKET_REPORT.md](AGENTIC_SOC_MARKET_REPORT.md)** | Market landscape & vendor tracking for Agentic SOC platforms |
+| **[CISO_TALKS.md](CISO_TALKS.md)** | Curated executive security talks and keynote summaries |
+| **[SECURITY_WEEK_SUMMARY.md](SECURITY_WEEK_SUMMARY.md)** | Weekly cybersecurity news & threat briefings |
+| **[CYBERSECURITY_FRONTIERS.md](CYBERSECURITY_FRONTIERS.md)** | Emerging AI security & defense frontiers |
+| **[THREAT_MODELING_FRAMEWORKS.md](THREAT_MODELING_FRAMEWORKS.md)** | Threat modeling methodologies and updates |
+| **[TELECOM_SECURITY_PROTOCOLS.md](TELECOM_SECURITY_PROTOCOLS.md)** | Telecom & carrier security protocol references (SS7, NESAS, 5G) |
+| **[industry.md](industry.md)** | Broader cybersecurity industry updates |
+
+### Deep-Dive Reference Guides
+- **[Malware Analysis Resources & Methodology](MALWARE_ANALYSIS_RESOURCES.md)** — Static/dynamic analysis workflow & isolated lab setup
+- **[OWASP AIVSS](OWASP_AIVSS.md)** — AI Vulnerability Scoring System notes
+- **[YARA Rules for LLM Security](YARA_RULES_LLM_SECURITY.md)** — Detection rules for AI/LLM threats
+- **[PICARD Framework](PICARD_FRAMEWORK.md)** & **[Databricks BlackIce](DATABRICKS_BLACKICE.md)** — Red-teaming & AI security tooling
+- **[ChatGPT Threat Intel Prompts](CHATGPT_THREAT_INTEL_PROMPTS.md)** & **[Threat Intelligence Platforms](THREAT_INTELLIGENCE_PLATFORMS.md)**
+- **[Cybersecurity Frameworks](CYBERSECURITY_FRAMEWORKS.md)**, **[Security Scanners](SECURITY_SCANNERS.md)** & **[Security Certifications](SECURITY_CERTIFICATIONS.md)**
+
+---
+
+## 🗺️ Roadmap & Contributing
+
+Contributions, issues, and PRs are very welcome! Planned milestones:
+- [ ] Add **Human-in-the-Loop (HITL)** approval gate in LangGraph before executing containment actions
+- [ ] Add support for local/open-weight models via **Ollama** & **Anthropic Claude** alongside OpenAI
+- [ ] Add **structured JSON output** (Pydantic schemas) for Triage decisions and Response plans
+- [ ] Add **real optional tool connectors** (VirusTotal API v3, AbuseIPDB, Elastic/Splunk)
+- [ ] Add **pytest unit tests & evaluation harness** for triage accuracy (false-positive vs. true-positive suite)
+
+See open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
+
+### External References
+- [EC-Council Agentic AI for Cybersecurity](https://github.com/ec-council-learning/Agentic-AI-for-Cybersecurity)
+- [LangSmith Prompt Hub](https://smith.langchain.com/hub/hardkothari/prompt-maker)
