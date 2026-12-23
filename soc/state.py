@@ -41,4 +41,6 @@ class AgentState(TypedDict, total=False):
     triage_rationale: str
     investigation_findings: str
     mitre_techniques: List[dict]
+    human_approved: bool
+    containment_status: str  # "pending", "approved", "rejected", "proposed"
     response_plan: str
