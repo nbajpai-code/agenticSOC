@@ -27,8 +27,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
+from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
+from soc.policy import PolicyEngine  # noqa: E402
 from soc.store import CaseStore  # noqa: E402
+from soc.tenant import TenantRegistry  # noqa: E402
 
 CONSOLE_HTML_PATH = Path(__file__).resolve().parent / "console.html"
 
@@ -77,6 +80,8 @@ class AgenticSOCApp:
     def __init__(self, db_path: str | Path = "agentic_soc.db", window_minutes: int = 60) -> None:
         self.store = CaseStore(db_path)
         self.correlator = IncidentCorrelator(self.store, window_minutes=window_minutes)
+        self.policy = PolicyEngine()
+        self.tenants = TenantRegistry()
 
     def close(self) -> None:
         self.store.close()
@@ -86,12 +91,15 @@ class AgenticSOCApp:
         method: str,
         raw_path: str,
         body: Optional[Dict[str, Any]] = None,
+        *,
+        tenant_id: str = "default",
     ) -> Tuple[int, str, Any]:
         """Dispatch a request and return (status_code, content_type, payload)."""
         parsed = urlparse(raw_path)
         path = parsed.path.rstrip("/") or "/"
         query = parse_qs(parsed.query)
         upper = method.upper()
+        active_tenant = ((query.get("tenant_id") or [tenant_id])[0] or "default").strip().lower()
 
         if upper == "GET":
             if path == "/":
@@ -111,9 +119,10 @@ class AgenticSOCApp:
 
             if path == "/api/v1/cases":
                 status_filter = (query.get("status") or [None])[0]
-                cases = self.store.list_cases(status=status_filter)
-                all_cases = self.store.list_cases(limit=500)
+                cases = self.store.list_cases(status=status_filter, tenant_id=active_tenant)
+                all_cases = self.store.list_cases(limit=500, tenant_id=active_tenant)
                 stats = {
+                    "tenant_id": active_tenant,
                     "total_cases": len(all_cases),
                     "open_cases": sum(1 for c in all_cases if c["status"] == "open"),
                     "contained_cases": sum(1 for c in all_cases if c["status"] == "contained"),
@@ -135,9 +144,19 @@ class AgenticSOCApp:
                 bundle = generate_tuning_bundle(self.store, min_occurrences=min_occ)
                 return int(HTTPStatus.OK), "application/json; charset=utf-8", bundle
 
+            if path == "/api/v1/compliance/report":
+                report = generate_compliance_bundle(
+                    self.store, self.policy, tenant_id=active_tenant
+                )
+                return int(HTTPStatus.OK), "application/json; charset=utf-8", report
+
+            if path == "/api/v1/metrics":
+                metrics = self.tenants.get_metrics(active_tenant)
+                return int(HTTPStatus.OK), "application/json; charset=utf-8", metrics
+
             if path.startswith("/api/v1/cases/"):
                 case_id = path.split("/api/v1/cases/", 1)[1].strip("/")
-                case = self.store.get_case(case_id)
+                case = self.store.get_case(case_id, tenant_id=active_tenant)
                 if not case:
                     return (
                         int(HTTPStatus.NOT_FOUND),
@@ -163,16 +182,31 @@ class AgenticSOCApp:
                         "application/json; charset=utf-8",
                         {"error": "Alert payload cannot be empty."},
                     )
-                result = self.correlator.ingest(raw_alert)
+                result = self.correlator.ingest(raw_alert, tenant_id=active_tenant)
+                self.tenants.record_usage(
+                    active_tenant,
+                    model="heuristic",
+                    alerts_delta=1,
+                    cases_delta=1 if result.is_new_case else 0,
+                )
                 status = HTTPStatus.CREATED if result.is_new_case else HTTPStatus.OK
                 return int(status), "application/json; charset=utf-8", asdict(result)
 
             if path == "/api/v1/demo/seed":
-                results = [asdict(self.correlator.ingest(a)) for a in DEMO_ALERTS]
+                results = [
+                    asdict(self.correlator.ingest(a, tenant_id=active_tenant))
+                    for a in DEMO_ALERTS
+                ]
+                self.tenants.record_usage(
+                    active_tenant,
+                    model="heuristic",
+                    alerts_delta=len(results),
+                    cases_delta=sum(1 for r in results if r["is_new_case"]),
+                )
                 return (
                     int(HTTPStatus.CREATED),
                     "application/json; charset=utf-8",
-                    {"seeded": len(results), "results": results},
+                    {"seeded": len(results), "tenant_id": active_tenant, "results": results},
                 )
 
             if path.startswith("/api/v1/cases/") and path.endswith("/approve"):
@@ -266,7 +300,8 @@ class AgenticSOCHandler(BaseHTTPRequestHandler):
         return data, None
 
     def do_GET(self) -> None:  # noqa: N802
-        status, ctype, payload = self.server.app.dispatch("GET", self.path)
+        tenant_id = self.headers.get("X-Tenant-ID") or "default"
+        status, ctype, payload = self.server.app.dispatch("GET", self.path, tenant_id=tenant_id)
         self._write_response(status, ctype, payload)
 
     def do_POST(self) -> None:  # noqa: N802
@@ -278,7 +313,8 @@ class AgenticSOCHandler(BaseHTTPRequestHandler):
                 {"error": err},
             )
             return
-        status, ctype, payload = self.server.app.dispatch("POST", self.path, body)
+        tenant_id = self.headers.get("X-Tenant-ID") or "default"
+        status, ctype, payload = self.server.app.dispatch("POST", self.path, body, tenant_id=tenant_id)
         self._write_response(status, ctype, payload)
 
 
