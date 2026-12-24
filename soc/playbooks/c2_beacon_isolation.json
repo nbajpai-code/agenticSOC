@@ -1,0 +1,34 @@
+{
+  "name": "c2_beacon_isolation",
+  "title": "Outbound C2 Beacon & Host Isolation",
+  "description": "Verifies host posture in CrowdStrike Falcon, checks GCP/CloudTrail telemetry, blocks C2 IP, and network-contains the compromised host behind HITL approval.",
+  "mitre_techniques": ["T1071", "T1041", "T1059"],
+  "steps": [
+    {
+      "id": "step-1",
+      "tool": "crowdstrike_host_lookup",
+      "target_entity": "hosts",
+      "description": "Retrieve Falcon sensor telemetry and recent detections for implicated host."
+    },
+    {
+      "id": "step-2",
+      "tool": "gcp_audit_log_lookup",
+      "target_entity": "ips",
+      "description": "Search GCP Cloud Audit Logs for activity linked to the C2 indicator."
+    },
+    {
+      "id": "step-3",
+      "tool": "firewall_block_ip",
+      "target_entity": "ips",
+      "description": "Block egress to C2 IP at perimeter firewall.",
+      "rollback": "Remove perimeter firewall deny rule for the indicator IP."
+    },
+    {
+      "id": "step-4",
+      "tool": "crowdstrike_contain_host",
+      "target_entity": "hosts",
+      "description": "Network-contain compromised endpoint via CrowdStrike Falcon.",
+      "rollback": "Lift CrowdStrike Falcon network containment after forensic acquisition."
+    }
+  ]
+}

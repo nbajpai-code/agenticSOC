@@ -132,5 +132,29 @@ def build_openapi_spec(version: str = __version__) -> Dict[str, Any]:
                     "responses": {"200": {"description": "Tenant metrics JSON"}},
                 }
             },
+            "/api/v1/playbooks": {
+                "get": {
+                    "summary": "List declarative policy-gated SOAR playbooks",
+                    "responses": {"200": {"description": "Available playbooks"}},
+                }
+            },
+            "/api/v1/cases/{case_id}/playbooks/{name}/run": {
+                "post": {
+                    "summary": "Execute or dry-run a policy-gated SOAR playbook for a case",
+                    "responses": {"200": {"description": "Playbook execution report with rollback plan"}},
+                }
+            },
+            "/api/v1/cases/{case_id}/stix": {
+                "get": {
+                    "summary": "Export correlated case & IOCs as a STIX 2.1 JSON Bundle",
+                    "responses": {"200": {"description": "STIX 2.1 Bundle"}},
+                }
+            },
+            "/api/v1/intel/stix": {
+                "post": {
+                    "summary": "Import a STIX 2.1 indicator bundle for real-time alert enrichment",
+                    "responses": {"201": {"description": "STIX import summary"}},
+                }
+            },
         },
     }

@@ -1,0 +1,33 @@
+{
+  "name": "compromised_identity",
+  "title": "Compromised Identity & Credential Access Containment",
+  "description": "Enriches risky sign-in events across Entra ID / Okta, alerts SOC Slack, and revokes active sessions upon HITL approval.",
+  "mitre_techniques": ["T1110", "T1078"],
+  "steps": [
+    {
+      "id": "step-1",
+      "tool": "entra_signin_lookup",
+      "target_entity": "users",
+      "description": "Fetch recent Entra ID sign-ins and MFA risk signals for implicated user."
+    },
+    {
+      "id": "step-2",
+      "tool": "gcp_audit_log_lookup",
+      "target_entity": "users",
+      "description": "Check GCP Cloud Audit Logs for suspicious IAM key creation."
+    },
+    {
+      "id": "step-3",
+      "tool": "notify_slack_soc",
+      "target_entity": "case",
+      "description": "Post correlated identity compromise alert to Tier-2 SOC Slack channel."
+    },
+    {
+      "id": "step-4",
+      "tool": "revoke_user_sessions",
+      "target_entity": "users",
+      "description": "Revoke active OAuth/IdP refresh tokens and require MFA re-authentication.",
+      "rollback": "Re-enable user account and confirm MFA enrollment after password reset."
+    }
+  ]
+}

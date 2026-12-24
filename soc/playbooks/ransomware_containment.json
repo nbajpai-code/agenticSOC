@@ -1,0 +1,27 @@
+{
+  "name": "ransomware_containment",
+  "title": "Ransomware Rapid Host Isolation & Escalation",
+  "description": "Inspects endpoint EDR telemetry, files a P1 incident ticket, and network-isolates the affected host behind HITL approval.",
+  "mitre_techniques": ["T1486", "T1059"],
+  "steps": [
+    {
+      "id": "step-1",
+      "tool": "crowdstrike_host_lookup",
+      "target_entity": "hosts",
+      "description": "Confirm host sensor status and active ransomware detections."
+    },
+    {
+      "id": "step-2",
+      "tool": "create_incident_ticket",
+      "target_entity": "case",
+      "description": "Open P1 incident ticket with full correlated case provenance."
+    },
+    {
+      "id": "step-3",
+      "tool": "isolate_host",
+      "target_entity": "hosts",
+      "description": "Isolate endpoint to stop lateral encryption spread.",
+      "rollback": "Restore host network access after clean image recovery."
+    }
+  ]
+}
