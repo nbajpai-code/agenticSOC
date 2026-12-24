@@ -156,5 +156,35 @@ def build_openapi_spec(version: str = __version__) -> Dict[str, Any]:
                     "responses": {"201": {"description": "STIX import summary"}},
                 }
             },
+            "/api/v2/cases": {
+                "get": {
+                    "summary": "Cursor-paginated v2 case list wrapped in standard v2 envelope",
+                    "responses": {"200": {"description": "Paginated cases with next_cursor"}},
+                }
+            },
+            "/api/v2/alerts/batch": {
+                "post": {
+                    "summary": "Idempotent batch alert ingestion with per-item DLQ isolation",
+                    "responses": {"202": {"description": "Batch ingestion & DLQ summary"}},
+                }
+            },
+            "/api/v2/cases/{case_id}/similar": {
+                "get": {
+                    "summary": "Retrieve top-K similar historical cases via TF-IDF incident memory",
+                    "responses": {"200": {"description": "Ranked similar historical cases"}},
+                }
+            },
+            "/api/v2/dlq": {
+                "get": {
+                    "summary": "Inspect tenant Dead-Letter Queue entries for failed alert payloads",
+                    "responses": {"200": {"description": "Tenant DLQ records"}},
+                }
+            },
+            "/api/v2/storage/migrations": {
+                "get": {
+                    "summary": "Inspect active storage backend and SQLite/PostgreSQL migrations",
+                    "responses": {"200": {"description": "Storage migration metadata"}},
+                }
+            },
         },
     }

@@ -29,8 +29,10 @@ if str(REPO_ROOT) not in sys.path:
 from api.openapi import build_openapi_spec  # noqa: E402
 from soc.__version__ import __version__  # noqa: E402
 from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
+from soc.bus import AlertEventBus  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
+from soc.memory import IncidentMemoryIndex  # noqa: E402
 from soc.playbooks import PlaybookEngine  # noqa: E402
 from soc.policy import PolicyEngine  # noqa: E402
 from soc.security import (  # noqa: E402
@@ -39,7 +41,11 @@ from soc.security import (  # noqa: E402
     verify_webhook_signature,
 )
 from soc.stix import StixIntelStore, export_case_to_stix  # noqa: E402
-from soc.store import CaseStore  # noqa: E402
+from soc.storage import (  # noqa: E402
+    POSTGRES_MIGRATIONS,
+    SQLiteCaseRepository,
+    create_repository,
+)
 from soc.telemetry import TraceRecorder, render_prometheus_metrics  # noqa: E402
 from soc.tenant import TenantRegistry  # noqa: E402
 
@@ -93,13 +99,16 @@ class AgenticSOCApp:
         window_minutes: int = 60,
         security: Optional[SecurityConfig] = None,
     ) -> None:
-        self.store = CaseStore(db_path)
+        repo = create_repository(db_path)
+        self.store: SQLiteCaseRepository = repo  # type: ignore[assignment]
         self.correlator = IncidentCorrelator(self.store, window_minutes=window_minutes)
         self.policy = PolicyEngine()
         self.playbooks = PlaybookEngine(self.policy)
         self.stix_intel = StixIntelStore()
         self.tenants = TenantRegistry()
         self.telemetry = TraceRecorder()
+        self.bus = AlertEventBus()
+        self.memory = IncidentMemoryIndex()
         self.security = security or SecurityConfig()
         self.rate_limiter = TokenBucketRateLimiter(
             rate_per_sec=self.security.rate_limit_rps,
@@ -110,6 +119,48 @@ class AgenticSOCApp:
             "sig_failures": 0,
             "auth_failures": 0,
         }
+
+    def _v2_envelope(
+        self, data: Any, *, tenant_id: str, extra_meta: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        meta: Dict[str, Any] = {"tenant_id": tenant_id, "version": __version__}
+        if extra_meta:
+            meta.update(extra_meta)
+        return {"api_version": "2.0", "data": data, "meta": meta}
+
+    def _ingest_single_alert(self, raw_alert: Any, active_tenant: str, start_ns: int) -> Dict[str, Any]:
+        result = self.correlator.ingest(raw_alert, tenant_id=active_tenant)
+        case_after = self.store.get_case(result.case_id, tenant_id=active_tenant) or {}
+        stix_hits = self.stix_intel.match_case(case_after)
+        if stix_hits:
+            self.store.record_evidence(
+                result.case_id,
+                "stix_threat_intel",
+                f"entity_keys={case_after.get('entity_keys', [])}",
+                json.dumps({"matches": stix_hits}),
+            )
+        self.tenants.record_usage(
+            active_tenant,
+            model="heuristic",
+            alerts_delta=1,
+            cases_delta=1 if result.is_new_case else 0,
+        )
+        self.telemetry.record_span(
+            "soc.ingest_alert",
+            start_ns=start_ns,
+            tenant_id=active_tenant,
+            attributes={
+                "soc.case_id": result.case_id,
+                "soc.severity": result.severity,
+                "soc.is_new_case": result.is_new_case,
+                "soc.alert_count": result.alert_count,
+                "soc.stix_hits": len(stix_hits),
+            },
+        )
+        resp_body = asdict(result)
+        if stix_hits:
+            resp_body["stix_matches"] = stix_hits
+        return resp_body
 
     def close(self) -> None:
         self.store.close()
@@ -220,6 +271,93 @@ class AgenticSOCApp:
                     },
                 )
 
+            if path == "/api/v2/cases":
+                status_filter = (query.get("status") or [None])[0]
+                try:
+                    page_limit = max(1, min(100, int((query.get("limit") or ["20"])[0])))
+                except ValueError:
+                    page_limit = 20
+                try:
+                    offset = max(0, int((query.get("cursor") or ["0"])[0]))
+                except ValueError:
+                    offset = 0
+                all_cases = self.store.list_cases(
+                    status=status_filter, limit=1000, tenant_id=active_tenant
+                )
+                page = all_cases[offset : offset + page_limit]
+                has_more = (offset + page_limit) < len(all_cases)
+                next_cursor = str(offset + page_limit) if has_more else None
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v2_envelope(
+                        page,
+                        tenant_id=active_tenant,
+                        extra_meta={
+                            "total": len(all_cases),
+                            "limit": page_limit,
+                            "cursor": str(offset),
+                            "next_cursor": next_cursor,
+                            "has_more": has_more,
+                        },
+                    ),
+                )
+
+            if path.startswith("/api/v2/cases/") and path.endswith("/similar"):
+                case_id = path[len("/api/v2/cases/") : -len("/similar")].strip("/")
+                case = self.store.get_case(case_id, tenant_id=active_tenant)
+                if not case:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                try:
+                    top_k = max(1, min(20, int((query.get("top_k") or ["3"])[0])))
+                except ValueError:
+                    top_k = 3
+                similar = self.memory.find_similar_cases(
+                    self.store, case_id, tenant_id=active_tenant, top_k=top_k
+                )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v2_envelope(
+                        similar,
+                        tenant_id=active_tenant,
+                        extra_meta={"target_case_id": case_id, "top_k": top_k},
+                    ),
+                )
+
+            if path == "/api/v2/dlq":
+                records = self.bus.list_dlq(tenant_id=active_tenant)
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v2_envelope(
+                        records,
+                        tenant_id=active_tenant,
+                        extra_meta={"count": len(records)},
+                    ),
+                )
+
+            if path == "/api/v2/storage/migrations":
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v2_envelope(
+                        {
+                            "active_backend": getattr(self.store, "backend_name", "sqlite"),
+                            "sqlite_applied": self.store.applied_migrations(),
+                            "postgres_migrations": [
+                                {"version": m.version, "description": m.description}
+                                for m in POSTGRES_MIGRATIONS
+                            ],
+                        },
+                        tenant_id=active_tenant,
+                    ),
+                )
+
             if path == "/api/v1/cases":
                 status_filter = (query.get("status") or [None])[0]
                 cases = self.store.list_cases(status=status_filter, tenant_id=active_tenant)
@@ -299,6 +437,27 @@ class AgenticSOCApp:
         if upper == "POST":
             payload = body if isinstance(body, dict) else {}
 
+            if path == "/api/v2/alerts/batch":
+                alerts = payload.get("alerts")
+                if not isinstance(alerts, list) or not alerts:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": "Field 'alerts' (non-empty list) is required."},
+                    )
+                idem_key = norm_headers.get("idempotency-key")
+                summary = self.bus.publish_batch(
+                    alerts,
+                    tenant_id=active_tenant,
+                    handler=lambda item, tid: self._ingest_single_alert(item, tid, start_ns),
+                    batch_idempotency_key=idem_key,
+                )
+                return (
+                    int(HTTPStatus.ACCEPTED),
+                    "application/json; charset=utf-8",
+                    self._v2_envelope(summary, tenant_id=active_tenant),
+                )
+
             if path == "/api/v1/alerts":
                 raw_alert: Any = payload.get("alert") if set(payload.keys()) == {"alert"} else payload
                 if not raw_alert:
@@ -307,39 +466,16 @@ class AgenticSOCApp:
                         "application/json; charset=utf-8",
                         {"error": "Alert payload cannot be empty."},
                     )
-                result = self.correlator.ingest(raw_alert, tenant_id=active_tenant)
-                # Enrich against imported STIX 2.1 threat intelligence indicators
-                case_after = self.store.get_case(result.case_id, tenant_id=active_tenant) or {}
-                stix_hits = self.stix_intel.match_case(case_after)
-                if stix_hits:
-                    self.store.record_evidence(
-                        result.case_id,
-                        "stix_threat_intel",
-                        f"entity_keys={case_after.get('entity_keys', [])}",
-                        json.dumps({"matches": stix_hits}),
-                    )
-                self.tenants.record_usage(
-                    active_tenant,
-                    model="heuristic",
-                    alerts_delta=1,
-                    cases_delta=1 if result.is_new_case else 0,
-                )
-                self.telemetry.record_span(
-                    "soc.ingest_alert",
-                    start_ns=start_ns,
+                idem_key = norm_headers.get("idempotency-key")
+                resp_body, was_dup = self.bus.publish_one(
+                    raw_alert,
                     tenant_id=active_tenant,
-                    attributes={
-                        "soc.case_id": result.case_id,
-                        "soc.severity": result.severity,
-                        "soc.is_new_case": result.is_new_case,
-                        "soc.alert_count": result.alert_count,
-                        "soc.stix_hits": len(stix_hits),
-                    },
+                    handler=lambda item, tid: self._ingest_single_alert(item, tid, start_ns),
+                    idempotency_key=idem_key,
                 )
-                status = HTTPStatus.CREATED if result.is_new_case else HTTPStatus.OK
-                resp_body = asdict(result)
-                if stix_hits:
-                    resp_body["stix_matches"] = stix_hits
+                status = HTTPStatus.CREATED if (resp_body.get("is_new_case") and not was_dup) else HTTPStatus.OK
+                if was_dup:
+                    resp_body["deduplicated"] = True
                 return int(status), "application/json; charset=utf-8", resp_body
 
             if path == "/api/v1/intel/stix":
@@ -470,7 +606,14 @@ class AgenticSOCHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
 
-    def _write_response(self, status: int, content_type: str, payload: Any) -> None:
+    def _write_response(
+        self,
+        status: int,
+        content_type: str,
+        payload: Any,
+        *,
+        extra_headers: Optional[Dict[str, str]] = None,
+    ) -> None:
         raw = (
             payload.encode("utf-8")
             if isinstance(payload, str)
@@ -479,6 +622,11 @@ class AgenticSOCHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(raw)))
+        if self.path.startswith("/api/v1/"):
+            self.send_header("Deprecation", "true")
+            self.send_header("Sunset", "2027-06-30")
+        for hk, hv in (extra_headers or {}).items():
+            self.send_header(hk, hv)
         self.end_headers()
         self.wfile.write(raw)
 
