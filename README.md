@@ -157,17 +157,18 @@ agenticSOC/
 
 ## 📊 Benchmarking & Evaluation
 
-Evaluate triage **Precision, Recall, F1, False Positive Rate, and MITRE ATT&CK Recall** against the built-in 16-alert corpus (`evals/alert_corpus.json`) covering 10 ATT&CK techniques and 6 realistic false positives:
+Evaluate triage **Precision, Recall, F1, False Positive Rate, MITRE ATT&CK Recall, and OWASP ASI01 Prompt-Injection Resistance** across both the 16-alert smoke suite (`v1`) and the **100-alert multi-domain & adversarial corpus (`v2`)**:
 
 ```bash
-# Deterministic offline baseline (zero API keys, runs in <1s)
-python3 evals/run_triage_eval.py
+# Deterministic offline baseline + ASI01 guard (zero API keys, runs in <1s)
+python3 evals/run_triage_eval.py --corpus v2
 
-# Benchmark your live LLM provider (OpenAI / Anthropic / Ollama)
-python3 evals/run_triage_eval.py --mode llm --json
+# Benchmark your live LLM provider (OpenAI / Anthropic / Ollama) and emit a leaderboard row
+python3 evals/run_triage_eval.py --mode llm --corpus v2 --markdown --label "Your Model"
 ```
 
-> 📏 For broader Agentic AI & LLM evaluation patterns (Promptfoo, DeepEval, RAGAS, Inspect AI, and enterprise MRO governance), see the companion repository **[`evalFrameworks`](https://github.com/nbajpai-code/evalFrameworks)**.
+> 🏆 See **[`evals/LEADERBOARD.md`](evals/LEADERBOARD.md)** for the public LLM-for-SOC leaderboard and submission instructions.
+> 📏 For broader Agentic AI & LLM evaluation patterns (Promptfoo, DeepEval, RAGAS, Inspect AI, and enterprise MRO governance), see **[`evalFrameworks`](https://github.com/nbajpai-code/evalFrameworks)**.
 
 ---
 
@@ -210,7 +211,8 @@ Contributions, issues, and PRs are very welcome! Milestones:
 - [x] Add **SOAR webhook & ticketing integrations** with offline mock fallback (Slack, Jira, ServiceNow in `soc/tools/soar_webhooks.py`)
 - [x] Add **OCSF alert normalization, SQLite case/evidence provenance store, multi-alert incident correlation, and Glass-Box Webhook Console** (`soc/ocsf.py`, `soc/store.py`, `soc/correlator.py`, `api/server.py`)
 - [x] Add **MCP tool bus**, Identity/Cloud/EDR connectors (Entra ID, Okta, AWS CloudTrail, Wazuh), and deterministic **Policy Engine + OWASP ASI01 Prompt-Injection Firewall** (`soc/policy.py`, `soc/tools/mcp_bridge.py`, `soc/tools/identity_cloud_edr.py`)
-- [ ] Expand to **100+ real-world & adversarial alert benchmark corpus** with public LLM-for-SOC leaderboard
+- [x] Expand to **100-alert multi-domain & OWASP ASI01 adversarial benchmark corpus**, public LLM-for-SOC leaderboard (`evals/LEADERBOARD.md`), and **Detection Engineering Agent** generating Sigma/KQL/SPL tuning rules (`soc/agents/detection_agent.py`, `GET /api/v1/tuning`)
+- [ ] Add turnkey **Docker Compose cyber-range demo lab**, multi-tenant MSSP isolation, and OWASP ASI / NIST AI RMF compliance export bundle
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
 
