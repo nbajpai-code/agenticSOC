@@ -35,9 +35,11 @@ class IncidentCorrelator:
         self,
         raw_alert: Union[str, Dict[str, Any], OCSFAlert],
         *,
+        tenant_id: str = "default",
         now: Optional[datetime] = None,
     ) -> CorrelationResult:
         ts = now or datetime.now(timezone.utc)
+        clean_tenant = tenant_id.strip().lower() or "default"
         alert = raw_alert if isinstance(raw_alert, OCSFAlert) else normalize_alert(raw_alert)
         alert_keys = set(alert.entities.entity_keys())
         full_text = f"{alert.title} {alert.message}"
@@ -50,7 +52,7 @@ class IncidentCorrelator:
         )
 
         cutoff = ts - timedelta(minutes=self.window_minutes)
-        open_cases = self.store.find_open_cases_since(cutoff)
+        open_cases = self.store.find_open_cases_since(cutoff, tenant_id=clean_tenant)
 
         best_case: Optional[Dict[str, Any]] = None
         best_overlap: List[str] = []
@@ -123,6 +125,7 @@ class IncidentCorrelator:
 
         case_id = self.store.create_case(
             title=alert.title,
+            tenant_id=clean_tenant,
             severity=effective_severity,
             triage_decision=decision,
             confidence=confidence,

@@ -13,6 +13,7 @@ from .ocsf import OCSFAlert
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS cases (
     case_id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL DEFAULT 'default',
     status TEXT NOT NULL DEFAULT 'open',
     title TEXT NOT NULL,
     triage_decision TEXT NOT NULL DEFAULT 'pending',
@@ -73,6 +74,13 @@ class CaseStore:
         self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(SCHEMA_SQL)
+        # Backward-compatible migration for existing SQLite databases lacking tenant_id
+        cols = {
+            row["name"]
+            for row in self._conn.execute("PRAGMA table_info(cases)").fetchall()
+        }
+        if "tenant_id" not in cols:
+            self._conn.execute("ALTER TABLE cases ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'")
         self._conn.commit()
 
     def close(self) -> None:
@@ -82,6 +90,7 @@ class CaseStore:
         self,
         title: str,
         *,
+        tenant_id: str = "default",
         severity: str = "medium",
         triage_decision: str = "pending",
         confidence: float = 0.0,
@@ -97,13 +106,14 @@ class CaseStore:
         self._conn.execute(
             """
             INSERT INTO cases (
-                case_id, status, title, triage_decision, severity, confidence,
+                case_id, tenant_id, status, title, triage_decision, severity, confidence,
                 rationale, mitre_json, entity_keys_json, response_plan,
                 containment_status, created_at, updated_at
-            ) VALUES (?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ) VALUES (?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 case_id,
+                tenant_id.strip().lower() or "default",
                 title,
                 triage_decision,
                 severity,
@@ -269,6 +279,7 @@ class CaseStore:
         case_id = row["case_id"]
         data: Dict[str, Any] = {
             "case_id": case_id,
+            "tenant_id": row["tenant_id"],
             "status": row["status"],
             "title": row["title"],
             "triage_decision": row["triage_decision"],
@@ -312,28 +323,73 @@ class CaseStore:
             data["alert_count"] = int(count_row["cnt"]) if count_row else 0
         return data
 
-    def get_case(self, case_id: str) -> Optional[Dict[str, Any]]:
-        row = self._conn.execute(
-            "SELECT * FROM cases WHERE case_id = ?", (case_id,)
-        ).fetchone()
+    def get_case(self, case_id: str, *, tenant_id: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        if tenant_id is not None:
+            row = self._conn.execute(
+                "SELECT * FROM cases WHERE case_id = ? AND tenant_id = ?",
+                (case_id, tenant_id.strip().lower() or "default"),
+            ).fetchone()
+        else:
+            row = self._conn.execute(
+                "SELECT * FROM cases WHERE case_id = ?", (case_id,)
+            ).fetchone()
         return self._hydrate_case(row, include_children=True) if row else None
 
-    def list_cases(self, status: Optional[str] = None, limit: int = 50) -> List[Dict[str, Any]]:
+    def list_cases(
+        self,
+        status: Optional[str] = None,
+        limit: int = 50,
+        *,
+        tenant_id: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        clauses: List[str] = []
+        params: List[Any] = []
         if status:
+            clauses.append("status = ?")
+            params.append(status)
+        if tenant_id is not None:
+            clauses.append("tenant_id = ?")
+            params.append(tenant_id.strip().lower() or "default")
+        where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+        params.append(limit)
+        rows = self._conn.execute(
+            f"SELECT * FROM cases {where} ORDER BY updated_at DESC LIMIT ?",
+            params,
+        ).fetchall()
+        return [self._hydrate_case(r, include_children=False) for r in rows]
+
+    def find_open_cases_since(
+        self, since: datetime, *, tenant_id: str = "default"
+    ) -> List[Dict[str, Any]]:
+        rows = self._conn.execute(
+            "SELECT * FROM cases WHERE status = 'open' AND tenant_id = ? AND updated_at >= ? ORDER BY updated_at DESC",
+            (tenant_id.strip().lower() or "default", since.isoformat()),
+        ).fetchall()
+        return [self._hydrate_case(r, include_children=False) for r in rows]
+
+    def verify_evidence_integrity(self, *, tenant_id: Optional[str] = None) -> Dict[str, Any]:
+        """Recompute SHA-256 digests on stored evidence to detect any tampering."""
+        if tenant_id is not None:
             rows = self._conn.execute(
-                "SELECT * FROM cases WHERE status = ? ORDER BY updated_at DESC LIMIT ?",
-                (status, limit),
+                """
+                SELECT e.evidence_id, e.tool_name, e.query, e.output, e.sha256_hash
+                FROM evidence e JOIN cases c ON e.case_id = c.case_id
+                WHERE c.tenant_id = ?
+                """,
+                (tenant_id.strip().lower() or "default",),
             ).fetchall()
         else:
             rows = self._conn.execute(
-                "SELECT * FROM cases ORDER BY updated_at DESC LIMIT ?",
-                (limit,),
+                "SELECT evidence_id, tool_name, query, output, sha256_hash FROM evidence"
             ).fetchall()
-        return [self._hydrate_case(r, include_children=False) for r in rows]
 
-    def find_open_cases_since(self, since: datetime) -> List[Dict[str, Any]]:
-        rows = self._conn.execute(
-            "SELECT * FROM cases WHERE status = 'open' AND updated_at >= ? ORDER BY updated_at DESC",
-            (since.isoformat(),),
-        ).fetchall()
-        return [self._hydrate_case(r, include_children=False) for r in rows]
+        tampered: List[str] = []
+        for r in rows:
+            expected = compute_evidence_hash(r["tool_name"], r["query"], r["output"])
+            if expected != r["sha256_hash"]:
+                tampered.append(r["evidence_id"])
+        return {
+            "total_records": len(rows),
+            "tampered_records": tampered,
+            "integrity_verified": len(tampered) == 0,
+        }
