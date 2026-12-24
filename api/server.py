@@ -26,12 +26,19 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from api.openapi import build_openapi_spec  # noqa: E402
 from soc.__version__ import __version__  # noqa: E402
 from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
 from soc.policy import PolicyEngine  # noqa: E402
+from soc.security import (  # noqa: E402
+    SecurityConfig,
+    TokenBucketRateLimiter,
+    verify_webhook_signature,
+)
 from soc.store import CaseStore  # noqa: E402
+from soc.telemetry import TraceRecorder, render_prometheus_metrics  # noqa: E402
 from soc.tenant import TenantRegistry  # noqa: E402
 
 CONSOLE_HTML_PATH = Path(__file__).resolve().parent / "console.html"
@@ -78,11 +85,27 @@ DEMO_ALERTS = [
 class AgenticSOCApp:
     """Transport-agnostic application router backing the HTTP server and tests."""
 
-    def __init__(self, db_path: str | Path = "agentic_soc.db", window_minutes: int = 60) -> None:
+    def __init__(
+        self,
+        db_path: str | Path = "agentic_soc.db",
+        window_minutes: int = 60,
+        security: Optional[SecurityConfig] = None,
+    ) -> None:
         self.store = CaseStore(db_path)
         self.correlator = IncidentCorrelator(self.store, window_minutes=window_minutes)
         self.policy = PolicyEngine()
         self.tenants = TenantRegistry()
+        self.telemetry = TraceRecorder()
+        self.security = security or SecurityConfig()
+        self.rate_limiter = TokenBucketRateLimiter(
+            rate_per_sec=self.security.rate_limit_rps,
+            burst=self.security.rate_limit_burst,
+        )
+        self.security_counters: Dict[str, int] = {
+            "rate_limited": 0,
+            "sig_failures": 0,
+            "auth_failures": 0,
+        }
 
     def close(self) -> None:
         self.store.close()
@@ -94,13 +117,83 @@ class AgenticSOCApp:
         body: Optional[Dict[str, Any]] = None,
         *,
         tenant_id: str = "default",
+        headers: Optional[Dict[str, str]] = None,
+        raw_body: Optional[bytes] = None,
     ) -> Tuple[int, str, Any]:
         """Dispatch a request and return (status_code, content_type, payload)."""
+        import time
+
+        start_ns = time.time_ns()
         parsed = urlparse(raw_path)
         path = parsed.path.rstrip("/") or "/"
         query = parse_qs(parsed.query)
         upper = method.upper()
-        active_tenant = ((query.get("tenant_id") or [tenant_id])[0] or "default").strip().lower()
+        norm_headers = {k.lower(): v for k, v in (headers or {}).items()}
+        active_tenant = (
+            (query.get("tenant_id") or [norm_headers.get("x-tenant-id") or tenant_id])[0]
+            or "default"
+        ).strip().lower()
+
+        # Public liveness, metrics, and schema routes bypass tenant rate/auth enforcement
+        if upper == "GET" and path == "/metrics":
+            prom = render_prometheus_metrics(
+                self.store, self.tenants, security_counters=self.security_counters
+            )
+            return int(HTTPStatus.OK), "text/plain; version=0.0.4; charset=utf-8", prom
+
+        if upper == "GET" and path == "/api/v1/openapi.json":
+            return int(HTTPStatus.OK), "application/json; charset=utf-8", build_openapi_spec()
+
+        # API security middleware for /api/* routes
+        if path.startswith("/api/"):
+            if self.security.require_api_key:
+                api_key = norm_headers.get("x-api-key") or ""
+                authed_tenant = self.tenants.authenticate_api_key(api_key)
+                if not authed_tenant:
+                    self.security_counters["auth_failures"] += 1
+                    return (
+                        int(HTTPStatus.UNAUTHORIZED),
+                        "application/json; charset=utf-8",
+                        {"error": "Missing or invalid X-API-Key."},
+                    )
+                active_tenant = authed_tenant
+
+            allowed, retry_after = self.rate_limiter.allow(active_tenant)
+            if not allowed:
+                self.security_counters["rate_limited"] += 1
+                return (
+                    int(HTTPStatus.TOO_MANY_REQUESTS),
+                    "application/json; charset=utf-8",
+                    {
+                        "error": f"Rate limit exceeded for tenant '{active_tenant}'.",
+                        "retry_after": retry_after,
+                    },
+                )
+
+            if (
+                upper == "POST"
+                and path == "/api/v1/alerts"
+                and self.security.webhook_secret
+            ):
+                body_bytes = (
+                    raw_body
+                    if raw_body is not None
+                    else json.dumps(body or {}, separators=(",", ":")).encode("utf-8")
+                )
+                ok, reason = verify_webhook_signature(
+                    body_bytes,
+                    norm_headers.get("x-soc-signature-256"),
+                    self.security.webhook_secret,
+                    timestamp_header=norm_headers.get("x-soc-timestamp"),
+                    max_skew_seconds=self.security.max_signature_skew_seconds,
+                )
+                if not ok:
+                    self.security_counters["sig_failures"] += 1
+                    return (
+                        int(HTTPStatus.UNAUTHORIZED),
+                        "application/json; charset=utf-8",
+                        {"error": reason},
+                    )
 
         if upper == "GET":
             if path == "/":
@@ -160,6 +253,10 @@ class AgenticSOCApp:
                 metrics = self.tenants.get_metrics(active_tenant)
                 return int(HTTPStatus.OK), "application/json; charset=utf-8", metrics
 
+            if path == "/api/v1/traces":
+                otlp = self.telemetry.export_otlp(tenant_id=active_tenant)
+                return int(HTTPStatus.OK), "application/json; charset=utf-8", otlp
+
             if path.startswith("/api/v1/cases/"):
                 case_id = path.split("/api/v1/cases/", 1)[1].strip("/")
                 case = self.store.get_case(case_id, tenant_id=active_tenant)
@@ -194,6 +291,17 @@ class AgenticSOCApp:
                     model="heuristic",
                     alerts_delta=1,
                     cases_delta=1 if result.is_new_case else 0,
+                )
+                self.telemetry.record_span(
+                    "soc.ingest_alert",
+                    start_ns=start_ns,
+                    tenant_id=active_tenant,
+                    attributes={
+                        "soc.case_id": result.case_id,
+                        "soc.severity": result.severity,
+                        "soc.is_new_case": result.is_new_case,
+                        "soc.alert_count": result.alert_count,
+                    },
                 )
                 status = HTTPStatus.CREATED if result.is_new_case else HTTPStatus.OK
                 return int(status), "application/json; charset=utf-8", asdict(result)
@@ -290,28 +398,31 @@ class AgenticSOCHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def _read_json_body(self) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    def _read_json_body(self) -> Tuple[Optional[Dict[str, Any]], bytes, Optional[str]]:
         length = int(self.headers.get("Content-Length") or 0)
         if length == 0:
-            return {}, None
+            return {}, b"", None
         if length > 1_048_576:
-            return None, "Payload exceeds 1 MB limit."
+            return None, b"", "Payload exceeds 1 MB limit."
         raw = self.rfile.read(length)
         try:
             data = json.loads(raw.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            return None, f"Invalid JSON payload: {exc}"
+            return None, raw, f"Invalid JSON payload: {exc}"
         if not isinstance(data, dict):
-            return None, "JSON body must be an object."
-        return data, None
+            return None, raw, "JSON body must be an object."
+        return data, raw, None
 
     def do_GET(self) -> None:  # noqa: N802
+        hdrs = {k: v for k, v in self.headers.items()}
         tenant_id = self.headers.get("X-Tenant-ID") or "default"
-        status, ctype, payload = self.server.app.dispatch("GET", self.path, tenant_id=tenant_id)
+        status, ctype, payload = self.server.app.dispatch(
+            "GET", self.path, tenant_id=tenant_id, headers=hdrs
+        )
         self._write_response(status, ctype, payload)
 
     def do_POST(self) -> None:  # noqa: N802
-        body, err = self._read_json_body()
+        body, raw, err = self._read_json_body()
         if err is not None:
             self._write_response(
                 int(HTTPStatus.BAD_REQUEST),
@@ -319,8 +430,16 @@ class AgenticSOCHandler(BaseHTTPRequestHandler):
                 {"error": err},
             )
             return
+        hdrs = {k: v for k, v in self.headers.items()}
         tenant_id = self.headers.get("X-Tenant-ID") or "default"
-        status, ctype, payload = self.server.app.dispatch("POST", self.path, body, tenant_id=tenant_id)
+        status, ctype, payload = self.server.app.dispatch(
+            "POST",
+            self.path,
+            body,
+            tenant_id=tenant_id,
+            headers=hdrs,
+            raw_body=raw,
+        )
         self._write_response(status, ctype, payload)
 
 

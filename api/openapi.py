@@ -1,0 +1,136 @@
+"""OpenAPI 3.1.0 machine-readable specification builder for agenticSOC."""
+
+from __future__ import annotations
+
+from typing import Any, Dict
+
+from soc.__version__ import __version__
+
+
+def build_openapi_spec(version: str = __version__) -> Dict[str, Any]:
+    """Return the OpenAPI 3.1.0 document describing the agenticSOC HTTP API."""
+    return {
+        "openapi": "3.1.0",
+        "info": {
+            "title": "agenticSOC API",
+            "version": version,
+            "description": (
+                "Open-source Glass-Box Agentic SOC API for OCSF alert ingestion, "
+                "multi-alert correlation, OWASP ASI01 prompt-injection defense, HITL "
+                "containment approvals, Sigma/KQL/SPL tuning, and compliance reporting."
+            ),
+            "license": {"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
+        },
+        "components": {
+            "securitySchemes": {
+                "ApiKeyAuth": {
+                    "type": "apiKey",
+                    "in": "header",
+                    "name": "X-API-Key",
+                },
+                "WebhookHmac": {
+                    "type": "apiKey",
+                    "in": "header",
+                    "name": "X-SOC-Signature-256",
+                    "description": "HMAC-SHA256 signature over '<timestamp>.<raw_body>'",
+                },
+            },
+            "parameters": {
+                "TenantHeader": {
+                    "name": "X-Tenant-ID",
+                    "in": "header",
+                    "required": False,
+                    "schema": {"type": "string", "default": "default"},
+                }
+            },
+        },
+        "paths": {
+            "/health": {
+                "get": {
+                    "summary": "Liveness & version check",
+                    "responses": {"200": {"description": "Service is healthy"}},
+                }
+            },
+            "/metrics": {
+                "get": {
+                    "summary": "Prometheus text exposition metrics (0.0.4)",
+                    "responses": {"200": {"description": "Prometheus metrics payload"}},
+                }
+            },
+            "/api/v1/openapi.json": {
+                "get": {
+                    "summary": "OpenAPI 3.1.0 schema",
+                    "responses": {"200": {"description": "OpenAPI JSON document"}},
+                }
+            },
+            "/api/v1/traces": {
+                "get": {
+                    "summary": "Export OpenTelemetry (OTLP JSON) spans",
+                    "parameters": [{"$ref": "#/components/parameters/TenantHeader"}],
+                    "responses": {"200": {"description": "OTLP resourceSpans document"}},
+                }
+            },
+            "/api/v1/alerts": {
+                "post": {
+                    "summary": "Ingest and correlate an OCSF or raw SIEM alert",
+                    "parameters": [{"$ref": "#/components/parameters/TenantHeader"}],
+                    "responses": {
+                        "201": {"description": "New correlated case opened"},
+                        "200": {"description": "Alert attached to existing case"},
+                        "401": {"description": "Invalid HMAC signature or API key"},
+                        "429": {"description": "Tenant rate limit exceeded"},
+                    },
+                }
+            },
+            "/api/v1/cases": {
+                "get": {
+                    "summary": "List tenant-scoped correlated cases",
+                    "parameters": [{"$ref": "#/components/parameters/TenantHeader"}],
+                    "responses": {"200": {"description": "Case list and summary stats"}},
+                }
+            },
+            "/api/v1/cases/{case_id}": {
+                "get": {
+                    "summary": "Retrieve full glass-box case with SHA-256 evidence provenance",
+                    "parameters": [
+                        {"$ref": "#/components/parameters/TenantHeader"},
+                        {"name": "case_id", "in": "path", "required": True, "schema": {"type": "string"}},
+                    ],
+                    "responses": {
+                        "200": {"description": "Case details"},
+                        "404": {"description": "Case not found"},
+                    },
+                }
+            },
+            "/api/v1/cases/{case_id}/approve": {
+                "post": {
+                    "summary": "Record HITL analyst approval or rejection for containment",
+                    "parameters": [
+                        {"$ref": "#/components/parameters/TenantHeader"},
+                        {"name": "case_id", "in": "path", "required": True, "schema": {"type": "string"}},
+                    ],
+                    "responses": {"200": {"description": "Updated case with HITL audit record"}},
+                }
+            },
+            "/api/v1/tuning": {
+                "get": {
+                    "summary": "Generate Sigma YAML, Sentinel KQL, and Splunk SPL tuning rules",
+                    "responses": {"200": {"description": "Detection tuning bundle"}},
+                }
+            },
+            "/api/v1/compliance/report": {
+                "get": {
+                    "summary": "Export SHA-256 signed OWASP ASI01-09 & NIST AI RMF compliance bundle",
+                    "parameters": [{"$ref": "#/components/parameters/TenantHeader"}],
+                    "responses": {"200": {"description": "Signed compliance bundle"}},
+                }
+            },
+            "/api/v1/metrics": {
+                "get": {
+                    "summary": "Tenant JSON usage & cost attribution metrics",
+                    "parameters": [{"$ref": "#/components/parameters/TenantHeader"}],
+                    "responses": {"200": {"description": "Tenant metrics JSON"}},
+                }
+            },
+        },
+    }
