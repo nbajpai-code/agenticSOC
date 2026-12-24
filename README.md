@@ -91,10 +91,25 @@ python main.py --alert "Critical Alert: Outbound C2 beacon detected from host we
 python3 api/server.py --host 127.0.0.1 --port 8000
 # Open http://127.0.0.1:8000/ and click "Seed Demo Attack Chain"
 
-# Or ingest OCSF / SIEM webhook alerts via curl
+# Or ingest OCSF / SIEM webhook alerts via curl (supports multi-tenant X-Tenant-ID)
 curl -X POST http://127.0.0.1:8000/api/v1/alerts \
   -H "Content-Type: application/json" \
+  -H "X-Tenant-ID: acme-corp" \
   -d '{"class_uid": 3002, "severity_id": 4, "title": "SSH Brute Force", "message": "15 failed logins targeting admin from 192.168.1.50", "src_ip": "192.168.1.50"}'
+
+# Query Detection Engineering tuning rules (Sigma YAML, Sentinel KQL, Splunk SPL)
+curl -H "X-Tenant-ID: acme-corp" http://127.0.0.1:8000/api/v1/tuning
+
+# Export signed OWASP ASI01–09 & NIST AI RMF compliance audit bundle + tenant cost metrics
+curl -H "X-Tenant-ID: acme-corp" http://127.0.0.1:8000/api/v1/compliance/report
+curl -H "X-Tenant-ID: acme-corp" http://127.0.0.1:8000/api/v1/metrics
+```
+
+### 6. One-Command Turnkey Docker Cyber-Range Demo Lab
+Spin up the full Glass-Box Console + an automated multi-stage attack simulator (4-stage intrusion + OWASP ASI01 log-borne prompt injection + recurring benign noise) in one command:
+```bash
+docker compose -f docker-compose.demo.yml up --build
+# Open http://127.0.0.1:8000/ to inspect correlated cases, blocked ASI01 injections, and Sigma/KQL tuning rules
 ```
 
 ### Example Output
@@ -125,32 +140,47 @@ All external lookups live in [`soc/tools/mock_tools.py`](soc/tools/mock_tools.py
 
 ```text
 agenticSOC/
-├── main.py                      # CLI entrypoint (--alert)
+├── main.py                      # CLI entrypoint (--alert, --hitl, --provider)
+├── Dockerfile                   # Non-root Python 3.11 container with healthcheck
+├── docker-compose.demo.yml      # Turnkey 1-command cyber-range demo lab (console + attack simulator)
 ├── requirements.txt             # Lightweight runtime dependencies
 ├── .env.example                 # Environment variable template
 ├── api/
-│   ├── server.py                # Zero-dependency Webhook API (OCSF intake, correlation, HITL approval)
+│   ├── server.py                # Zero-dependency Webhook API (OCSF intake, correlation, HITL, tuning, compliance)
 │   └── console.html             # Glass-Box Case Trace & SHA-256 Evidence Provenance Console
+├── scripts/
+│   └── attack_simulator.py      # Multi-stage intrusion + ASI01 injection + noise replay simulator
 ├── soc/
 │   ├── ocsf.py                  # OCSF v1.x alert normalizer & entity extractor
-│   ├── store.py                 # Persistent SQLite Case & SHA-256 Evidence Provenance Store
-│   ├── correlator.py            # Multi-alert incident correlator & severity escalator
+│   ├── store.py                 # Multi-tenant SQLite Case & SHA-256 Evidence Provenance Store
+│   ├── correlator.py            # Multi-alert incident correlator, ASI01 guard & severity escalator
+│   ├── policy.py                # Deterministic Policy-as-Code engine & OWASP ASI01 prompt-injection firewall
+│   ├── tenant.py                # Multi-tenant MSSP registry, API key auth & token/cost metering
+│   ├── compliance.py            # Signed OWASP ASI01/02/03/09 & NIST AI RMF compliance report exporter
 │   ├── state.py                 # LangGraph AgentState TypedDict
 │   ├── graph.py                 # StateGraph definition & conditional routing
 │   ├── agents/
 │   │   ├── triage_agent.py      # Tier 1 alert classification
 │   │   ├── investigation_agent.py # Tool-calling alert enrichment
-│   │   └── response_agent.py    # Remediation plan generator
+│   │   ├── response_agent.py    # Remediation plan generator
+│   │   └── detection_agent.py   # Sigma YAML, Sentinel KQL & Splunk SPL tuning rule generator
 │   └── tools/
+│       ├── mcp_bridge.py        # MCP JSON-RPC 2.0 tool bus guarded by PolicyEngine
+│       ├── identity_cloud_edr.py # Entra ID, Okta, AWS CloudTrail & Wazuh connectors (offline fallback)
+│       ├── sentinel_connector.py # Microsoft Sentinel KQL connector
+│       ├── siem_connectors.py   # Splunk & Elastic Security connectors
+│       ├── soar_webhooks.py     # Slack, Jira & ServiceNow SOAR connectors
 │       └── mock_tools.py        # Simulated SIEM, VirusTotal & Firewall tools
 ├── evals/
-│   ├── alert_corpus.json        # 16 labeled SIEM alerts (10 MITRE incidents + 6 false positives)
-│   └── run_triage_eval.py       # Precision/Recall/F1/MITRE benchmark runner (offline & LLM)
-├── tests/                       # Pytest unit & benchmark test suite
+│   ├── alert_corpus.json        # v1 16-alert smoke suite (10 MITRE incidents + 6 false positives)
+│   ├── alert_corpus_v2.json     # v2 100-alert multi-domain + 20 OWASP ASI01 adversarial corpus
+│   ├── LEADERBOARD.md           # Public LLM-for-SOC benchmark leaderboard
+│   └── run_triage_eval.py       # Precision/Recall/F1/MITRE/ASI01 benchmark runner (offline & LLM)
+├── tests/                       # Pytest unit, API, policy, compliance & cyber-range test suite
 ├── papers/                      # Python fetchers for automated security intel
 ├── talks/                       # CISO talks fetcher
 ├── red/                         # Red-team papers, offensive tooling & references
-└── .github/workflows/           # 8 scheduled GitHub Actions intel pipelines
+└── .github/workflows/           # CI quality gates + 8 scheduled GitHub Actions intel pipelines
 ```
 
 ---
@@ -212,7 +242,7 @@ Contributions, issues, and PRs are very welcome! Milestones:
 - [x] Add **OCSF alert normalization, SQLite case/evidence provenance store, multi-alert incident correlation, and Glass-Box Webhook Console** (`soc/ocsf.py`, `soc/store.py`, `soc/correlator.py`, `api/server.py`)
 - [x] Add **MCP tool bus**, Identity/Cloud/EDR connectors (Entra ID, Okta, AWS CloudTrail, Wazuh), and deterministic **Policy Engine + OWASP ASI01 Prompt-Injection Firewall** (`soc/policy.py`, `soc/tools/mcp_bridge.py`, `soc/tools/identity_cloud_edr.py`)
 - [x] Expand to **100-alert multi-domain & OWASP ASI01 adversarial benchmark corpus**, public LLM-for-SOC leaderboard (`evals/LEADERBOARD.md`), and **Detection Engineering Agent** generating Sigma/KQL/SPL tuning rules (`soc/agents/detection_agent.py`, `GET /api/v1/tuning`)
-- [ ] Add turnkey **Docker Compose cyber-range demo lab**, multi-tenant MSSP isolation, and OWASP ASI / NIST AI RMF compliance export bundle
+- [x] Add turnkey **Docker Compose cyber-range demo lab**, multi-tenant MSSP isolation, and OWASP ASI / NIST AI RMF compliance export bundle (`Dockerfile`, `docker-compose.demo.yml`, `scripts/attack_simulator.py`, `soc/tenant.py`, `soc/compliance.py`)
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
 

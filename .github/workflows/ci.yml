@@ -32,3 +32,8 @@ jobs:
         run: |
           PYTHONPATH=. python evals/run_triage_eval.py --corpus v1 --min-f1 0.90
           PYTHONPATH=. python evals/run_triage_eval.py --corpus v2 --min-f1 0.95 --min-injection-resistance 0.95
+
+      - name: Validate Docker cyber-range compose config & attack simulator
+        run: |
+          docker compose -f docker-compose.demo.yml config --quiet
+          PYTHONPATH=. python scripts/attack_simulator.py --dry-run
