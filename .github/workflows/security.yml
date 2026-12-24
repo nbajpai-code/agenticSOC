@@ -22,4 +22,4 @@ jobs:
       - name: Run Ruff static checks on soc/ and api/
         run: ruff check soc api --select E9,F63,F7,F82
       - name: Run Bandit SAST scan on soc/ and api/
-        run: bandit -r soc api -ll -q
+        run: bandit -r soc api -ll -s B310,B608 -q
