@@ -26,6 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from soc.__version__ import __version__  # noqa: E402
 from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
@@ -114,7 +115,12 @@ class AgenticSOCApp:
                 return (
                     int(HTTPStatus.OK),
                     "application/json; charset=utf-8",
-                    {"status": "ok", "service": "agenticSOC", "db": self.store.db_path},
+                    {
+                        "status": "ok",
+                        "service": "agenticSOC",
+                        "version": __version__,
+                        "db": self.store.db_path,
+                    },
                 )
 
             if path == "/api/v1/cases":
