@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>agenticSOC — Glass-Box Case Trace Console</title>
+  <style>
+    :root {
+      --bg: #1a1b26; --panel: #24283b; --border: #414868;
+      --text: #c0caf5; --muted: #787c99; --accent: #7aa2f7;
+      --crit: #f7768e; --high: #ff9e64; --med: #e0af68; --low: #9ece6a;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; background: var(--panel); border-bottom: 1px solid var(--border); }
+    header h1 { margin: 0; font-size: 18px; color: var(--accent); }
+    .actions { display: flex; gap: 10px; }
+    button { background: var(--accent); color: #15161e; border: none; border-radius: 6px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+    button.secondary { background: #3b4261; color: var(--text); }
+    button.danger { background: var(--crit); color: #15161e; }
+    button.success { background: var(--low); color: #15161e; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 24px; }
+    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; }
+    .kpi .val { font-size: 24px; font-weight: 700; margin-top: 4px; }
+    main { display: grid; grid-template-columns: 360px 1fr; gap: 16px; padding: 0 24px 24px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .case-item { padding: 12px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; cursor: pointer; }
+    .case-item:hover, .case-item.active { border-color: var(--accent); background: #292e42; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; margin-right: 6px; }
+    .sev-critical { background: var(--crit); color: #15161e; }
+    .sev-high { background: var(--high); color: #15161e; }
+    .sev-medium { background: var(--med); color: #15161e; }
+    .sev-low { background: var(--low); color: #15161e; }
+    .tag { display: inline-block; background: #3b4261; color: var(--accent); padding: 2px 8px; border-radius: 4px; font-size: 12px; margin: 2px 4px 2px 0; font-family: monospace; }
+    .ev-row { border-left: 3px solid var(--accent); padding: 8px 12px; margin: 8px 0; background: #1f2335; border-radius: 0 6px 6px 0; }
+    .hash { font-family: monospace; font-size: 11px; color: var(--muted); word-break: break-all; }
+    .ingest-bar { display: flex; gap: 8px; padding: 0 24px 16px; }
+    input[type="text"] { flex: 1; background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 9px 12px; }
+    h2, h3 { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🛡️ agenticSOC · Glass-Box Case Trace Console</h1>
+    <div class="actions">
+      <button class="secondary" onclick="refreshCases()">Refresh</button>
+      <button onclick="seedDemo()">⚡ Seed Demo Attack Chain</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi"><div class="label">Total Cases</div><div class="val" id="k-total">0</div></div>
+    <div class="kpi"><div class="label">Open Incidents</div><div class="val" id="k-open">0</div></div>
+    <div class="kpi"><div class="label">Contained (HITL)</div><div class="val" id="k-contained">0</div></div>
+    <div class="kpi"><div class="label">Correlated Alerts</div><div class="val" id="k-alerts">0</div></div>
+  </section>
+
+  <section class="ingest-bar">
+    <input id="alert-input" type="text" placeholder="Ingest alert via webhook (e.g., Critical: Outbound C2 beacon from host web-03 to 192.168.1.50)" />
+    <button onclick="ingestAlert()">Ingest Alert</button>
+  </section>
+
+  <main>
+    <div class="card">
+      <h3>Correlated Cases</h3>
+      <div id="case-list"><p style="color:var(--muted)">No cases yet. Click "Seed Demo Attack Chain" or POST to /api/v1/alerts.</p></div>
+    </div>
+    <div class="card" id="case-detail">
+      <h3>Glass-Box Case Inspector</h3>
+      <p style="color:var(--muted)">Select a case to inspect correlated OCSF alerts, MITRE ATT&CK mappings, SHA-256 evidence provenance, and HITL containment controls.</p>
+    </div>
+  </main>
+
+  <script>
+    let activeCaseId = null;
+
+    async function refreshCases() {
+      const res = await fetch('/api/v1/cases');
+      const data = await res.json();
+      document.getElementById('k-total').textContent = data.stats.total_cases;
+      document.getElementById('k-open').textContent = data.stats.open_cases;
+      document.getElementById('k-contained').textContent = data.stats.contained_cases;
+      document.getElementById('k-alerts').textContent = data.stats.total_alerts;
+
+      const list = document.getElementById('case-list');
+      if (!data.cases.length) {
+        list.innerHTML = '<p style="color:var(--muted)">No cases yet. Click "Seed Demo Attack Chain".</p>';
+        return;
+      }
+      list.innerHTML = data.cases.map(c => `
+        <div class="case-item ${c.case_id === activeCaseId ? 'active' : ''}" onclick="loadCase('${c.case_id}')">
+          <div>
+            <span class="pill sev-${c.severity}">${c.severity}</span>
+            <strong>${c.case_id}</strong> · <span style="color:var(--muted)">${c.status} (${c.alert_count} alert${c.alert_count === 1 ? '' : 's'})</span>
+          </div>
+          <div style="margin-top:6px;font-size:13px">${escapeHtml(c.title)}</div>
+        </div>
+      `).join('');
+      if (!activeCaseId && data.cases.length) loadCase(data.cases[0].case_id);
+    }
+
+    async function loadCase(id) {
+      activeCaseId = id;
+      const res = await fetch('/api/v1/cases/' + id);
+      const c = await res.json();
+      const mitre = (c.mitre_techniques || []).map(t => `<span class="tag">${t.id} ${escapeHtml(t.name)}</span>`).join('') || '<span style="color:var(--muted)">None</span>';
+      const entities = (c.entity_keys || []).map(e => `<span class="tag">${escapeHtml(e)}</span>`).join('') || '<span style="color:var(--muted)">None</span>';
+      const alerts = (c.alerts || []).map(a => `
+        <div class="ev-row">
+          <div><span class="pill sev-${a.severity}">${a.severity}</span> <strong>${escapeHtml(a.title)}</strong> <span style="color:var(--muted)">[${escapeHtml(a.source_siem)} · OCSF ${a.class_uid}]</span></div>
+          <div style="margin-top:4px;font-size:13px">${escapeHtml(a.message)}</div>
+        </div>
+      `).join('');
+      const evidence = (c.evidence || []).map(e => `
+        <div class="ev-row">
+          <div><strong>${escapeHtml(e.tool_name)}</strong> · <span style="color:var(--muted)">${escapeHtml(e.query)}</span></div>
+          <div style="margin-top:4px;font-size:13px">${escapeHtml(e.output)}</div>
+          <div class="hash">SHA-256: ${e.sha256_hash} · ${e.recorded_at}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('case-detail').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2>${c.case_id}: ${escapeHtml(c.title)}</h2>
+          <div class="actions">
+            <button class="success" onclick="decide('${c.case_id}', true)">Approve Containment</button>
+            <button class="danger" onclick="decide('${c.case_id}', false)">Reject / Close</button>
+          </div>
+        </div>
+        <p><span class="pill sev-${c.severity}">${c.severity}</span> Status: <strong>${c.status}</strong> · Decision: <strong>${c.triage_decision}</strong> · Containment: <strong>${c.containment_status}</strong></p>
+        <p style="color:var(--muted)">${escapeHtml(c.rationale)}</p>
+        <h3>MITRE ATT&CK Mappings</h3><div>${mitre}</div>
+        <h3 style="margin-top:14px">Correlated Entities</h3><div>${entities}</div>
+        <h3 style="margin-top:14px">Correlated OCSF Alerts (${c.alerts.length})</h3>${alerts}
+        <h3 style="margin-top:14px">Tamper-Evident Evidence Provenance Chain (${c.evidence.length})</h3>${evidence}
+      `;
+    }
+
+    async function decide(caseId, approved) {
+      await fetch('/api/v1/cases/' + caseId + '/approve', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ approved, analyst: 'console-analyst', note: approved ? 'Approved via Glass-Box UI' : 'Closed as non-incident' })
+      });
+      await refreshCases();
+      await loadCase(caseId);
+    }
+
+    async function seedDemo() {
+      await fetch('/api/v1/demo/seed', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' });
+      activeCaseId = null;
+      await refreshCases();
+    }
+
+    async function ingestAlert() {
+      const input = document.getElementById('alert-input');
+      if (!input.value.trim()) return;
+      const res = await fetch('/api/v1/alerts', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ alert: input.value.trim() })
+      });
+      const data = await res.json();
+      input.value = '';
+      activeCaseId = data.case_id;
+      await refreshCases();
+      if (data.case_id) await loadCase(data.case_id);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    refreshCases();
+  </script>
+</body>
+</html>

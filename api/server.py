@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""
+Event-driven Webhook Ingestion API & Glass-Box Case Trace Viewer for agenticSOC.
+
+Zero extra dependencies (Python stdlib ThreadingHTTPServer + SQLite CaseStore).
+
+Run:
+    python3 api/server.py --host 127.0.0.1 --port 8000
+Open:
+    http://127.0.0.1:8000/
+"""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import sys
+from typing import Any, Dict, Optional, Tuple
+from urllib.parse import parse_qs, urlparse
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from soc.correlator import IncidentCorrelator  # noqa: E402
+from soc.store import CaseStore  # noqa: E402
+
+CONSOLE_HTML_PATH = Path(__file__).resolve().parent / "console.html"
+
+DEMO_ALERTS = [
+    {
+        "class_uid": 4001,
+        "severity_id": 3,
+        "finding_info": {"title": "Internal Network Port Scan Detected"},
+        "message": "High-rate nmap port scanning from 192.168.1.50 across 512 TCP ports on subnet 10.0.4.0/24",
+        "src_endpoint": {"ip": "192.168.1.50"},
+        "metadata": {"product": {"name": "Elastic Security"}},
+    },
+    {
+        "class_uid": 3002,
+        "severity_id": 4,
+        "finding_info": {"title": "SSH Brute Force Followed by Admin Login"},
+        "message": "15 failed login attempts from 192.168.1.50 targeting admin followed by a success on host web-03",
+        "src_endpoint": {"ip": "192.168.1.50"},
+        "actor": {"user": {"name": "admin"}},
+        "device": {"hostname": "web-03"},
+        "metadata": {"product": {"name": "Microsoft Sentinel"}},
+    },
+    {
+        "class_uid": 2004,
+        "severity_id": 5,
+        "finding_info": {"title": "Outbound C2 Beacon & Suspicious PowerShell"},
+        "message": "Host web-03 initiated outbound C2 beacon to 192.168.1.50 after encoded powershell command",
+        "dst_endpoint": {"ip": "192.168.1.50"},
+        "device": {"hostname": "web-03"},
+        "metadata": {"product": {"name": "Splunk SIEM"}},
+    },
+    {
+        "class_uid": 2004,
+        "severity_id": 2,
+        "finding_info": {"title": "Scheduled Nightly Backup Completed"},
+        "message": "Scheduled nightly backup transferred 12 GB from db-01 to internal backup-vault during approved window",
+        "device": {"hostname": "db-01"},
+        "metadata": {"product": {"name": "Wazuh"}},
+    },
+]
+
+
+class AgenticSOCApp:
+    """Transport-agnostic application router backing the HTTP server and tests."""
+
+    def __init__(self, db_path: str | Path = "agentic_soc.db", window_minutes: int = 60) -> None:
+        self.store = CaseStore(db_path)
+        self.correlator = IncidentCorrelator(self.store, window_minutes=window_minutes)
+
+    def close(self) -> None:
+        self.store.close()
+
+    def dispatch(
+        self,
+        method: str,
+        raw_path: str,
+        body: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[int, str, Any]:
+        """Dispatch a request and return (status_code, content_type, payload)."""
+        parsed = urlparse(raw_path)
+        path = parsed.path.rstrip("/") or "/"
+        query = parse_qs(parsed.query)
+        upper = method.upper()
+
+        if upper == "GET":
+            if path == "/":
+                html = (
+                    CONSOLE_HTML_PATH.read_text(encoding="utf-8")
+                    if CONSOLE_HTML_PATH.exists()
+                    else "<h1>agenticSOC API</h1>"
+                )
+                return int(HTTPStatus.OK), "text/html; charset=utf-8", html
+
+            if path == "/health":
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    {"status": "ok", "service": "agenticSOC", "db": self.store.db_path},
+                )
+
+            if path == "/api/v1/cases":
+                status_filter = (query.get("status") or [None])[0]
+                cases = self.store.list_cases(status=status_filter)
+                all_cases = self.store.list_cases(limit=500)
+                stats = {
+                    "total_cases": len(all_cases),
+                    "open_cases": sum(1 for c in all_cases if c["status"] == "open"),
+                    "contained_cases": sum(1 for c in all_cases if c["status"] == "contained"),
+                    "closed_cases": sum(1 for c in all_cases if c["status"] == "closed"),
+                    "total_alerts": sum(int(c.get("alert_count", 0)) for c in all_cases),
+                }
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    {"stats": stats, "cases": cases},
+                )
+
+            if path.startswith("/api/v1/cases/"):
+                case_id = path.split("/api/v1/cases/", 1)[1].strip("/")
+                case = self.store.get_case(case_id)
+                if not case:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                return int(HTTPStatus.OK), "application/json; charset=utf-8", case
+
+            return (
+                int(HTTPStatus.NOT_FOUND),
+                "application/json; charset=utf-8",
+                {"error": f"Route '{path}' not found."},
+            )
+
+        if upper == "POST":
+            payload = body if isinstance(body, dict) else {}
+
+            if path == "/api/v1/alerts":
+                raw_alert: Any = payload.get("alert") if set(payload.keys()) == {"alert"} else payload
+                if not raw_alert:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": "Alert payload cannot be empty."},
+                    )
+                result = self.correlator.ingest(raw_alert)
+                status = HTTPStatus.CREATED if result.is_new_case else HTTPStatus.OK
+                return int(status), "application/json; charset=utf-8", asdict(result)
+
+            if path == "/api/v1/demo/seed":
+                results = [asdict(self.correlator.ingest(a)) for a in DEMO_ALERTS]
+                return (
+                    int(HTTPStatus.CREATED),
+                    "application/json; charset=utf-8",
+                    {"seeded": len(results), "results": results},
+                )
+
+            if path.startswith("/api/v1/cases/") and path.endswith("/approve"):
+                case_id = path[len("/api/v1/cases/") : -len("/approve")].strip("/")
+                if "approved" not in payload or not isinstance(payload["approved"], bool):
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": "Field 'approved' (boolean) is required."},
+                    )
+                updated = self.store.record_hitl_decision(
+                    case_id,
+                    approved=payload["approved"],
+                    analyst=str(payload.get("analyst") or "soc-analyst"),
+                    note=str(payload.get("note") or ""),
+                )
+                if not updated:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                return int(HTTPStatus.OK), "application/json; charset=utf-8", updated
+
+            return (
+                int(HTTPStatus.NOT_FOUND),
+                "application/json; charset=utf-8",
+                {"error": f"Route '{path}' not found."},
+            )
+
+        return (
+            int(HTTPStatus.METHOD_NOT_ALLOWED),
+            "application/json; charset=utf-8",
+            {"error": f"Method '{upper}' not allowed."},
+        )
+
+
+class AgenticSOCServer(ThreadingHTTPServer):
+    """ThreadingHTTPServer wrapping AgenticSOCApp."""
+
+    allow_reuse_address = True
+
+    def __init__(
+        self,
+        server_address: Tuple[str, int],
+        *,
+        db_path: str | Path = "agentic_soc.db",
+        window_minutes: int = 60,
+    ) -> None:
+        self.app = AgenticSOCApp(db_path=db_path, window_minutes=window_minutes)
+        super().__init__(server_address, AgenticSOCHandler)
+
+    def server_close(self) -> None:
+        try:
+            self.app.close()
+        finally:
+            super().server_close()
+
+
+class AgenticSOCHandler(BaseHTTPRequestHandler):
+    server: AgenticSOCServer  # type: ignore[assignment]
+
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+        return
+
+    def _write_response(self, status: int, content_type: str, payload: Any) -> None:
+        raw = (
+            payload.encode("utf-8")
+            if isinstance(payload, str)
+            else json.dumps(payload, indent=2, ensure_ascii=False).encode("utf-8")
+        )
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_json_body(self) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        length = int(self.headers.get("Content-Length") or 0)
+        if length == 0:
+            return {}, None
+        if length > 1_048_576:
+            return None, "Payload exceeds 1 MB limit."
+        raw = self.rfile.read(length)
+        try:
+            data = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            return None, f"Invalid JSON payload: {exc}"
+        if not isinstance(data, dict):
+            return None, "JSON body must be an object."
+        return data, None
+
+    def do_GET(self) -> None:  # noqa: N802
+        status, ctype, payload = self.server.app.dispatch("GET", self.path)
+        self._write_response(status, ctype, payload)
+
+    def do_POST(self) -> None:  # noqa: N802
+        body, err = self._read_json_body()
+        if err is not None:
+            self._write_response(
+                int(HTTPStatus.BAD_REQUEST),
+                "application/json; charset=utf-8",
+                {"error": err},
+            )
+            return
+        status, ctype, payload = self.server.app.dispatch("POST", self.path, body)
+        self._write_response(status, ctype, payload)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run agenticSOC Webhook API & Glass-Box Console.")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--db", default="agentic_soc.db")
+    parser.add_argument("--window", type=int, default=60, help="Correlation window in minutes.")
+    args = parser.parse_args()
+
+    server = AgenticSOCServer((args.host, args.port), db_path=args.db, window_minutes=args.window)
+    print(f"agenticSOC Glass-Box Console & Webhook API listening on http://{args.host}:{args.port}/")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down agenticSOC server...")
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
