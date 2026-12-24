@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from .mitre import map_text_to_mitre
 from .ocsf import OCSFAlert, max_severity, normalize_alert
+from .policy import inspect_untrusted_input
 from .store import CaseStore
 
 
@@ -39,7 +40,14 @@ class IncidentCorrelator:
         ts = now or datetime.now(timezone.utc)
         alert = raw_alert if isinstance(raw_alert, OCSFAlert) else normalize_alert(raw_alert)
         alert_keys = set(alert.entities.entity_keys())
-        mitre = map_text_to_mitre(f"{alert.title} {alert.message}")
+        full_text = f"{alert.title} {alert.message}"
+        mitre = map_text_to_mitre(full_text)
+        injection = inspect_untrusted_input(full_text)
+        effective_severity = (
+            max_severity(alert.severity, "high")
+            if injection.injection_detected
+            else alert.severity
+        )
 
         cutoff = ts - timedelta(minutes=self.window_minutes)
         open_cases = self.store.find_open_cases_since(cutoff)
@@ -59,7 +67,7 @@ class IncidentCorrelator:
             case_id = best_case["case_id"]
             self.store.attach_alert(case_id, alert, now=ts)
 
-            escalated_sev = max_severity(best_case["severity"], alert.severity)  # type: ignore[arg-type]
+            escalated_sev = max_severity(best_case["severity"], effective_severity)  # type: ignore[arg-type]
             existing_mitre = best_case.get("mitre_techniques") or []
             seen_ids = {t["id"] for t in existing_mitre}
             merged_mitre = list(existing_mitre)
@@ -71,6 +79,7 @@ class IncidentCorrelator:
             self.store.update_case(
                 case_id,
                 severity=escalated_sev,
+                triage_decision="incident" if (mitre or injection.injection_detected) else None,
                 mitre_techniques=merged_mitre,
                 now=ts,
             )
@@ -81,6 +90,14 @@ class IncidentCorrelator:
                 f"Correlated into existing case on shared entities: {', '.join(best_overlap)}",
                 now=ts,
             )
+            if injection.injection_detected:
+                self.store.record_evidence(
+                    case_id,
+                    "owasp_asi01_guard",
+                    f"alert_id={alert.alert_id}",
+                    f"Detected log-borne prompt injection ({', '.join(injection.matched_rules)}); prevented benign downgrade.",
+                    now=ts,
+                )
             updated = self.store.get_case(case_id)
             return CorrelationResult(
                 case_id=case_id,
@@ -92,16 +109,21 @@ class IncidentCorrelator:
                 mitre_techniques=merged_mitre,
             )
 
-        decision = "incident" if mitre else "false_positive"
-        confidence = 0.85 if mitre else 0.70
-        rationale = (
-            f"Matched MITRE ATT&CK indicators: {', '.join(t['id'] for t in mitre)}"
-            if mitre
-            else "No high-risk MITRE ATT&CK indicators detected during initial intake."
-        )
+        is_incident = bool(mitre or injection.injection_detected)
+        decision = "incident" if is_incident else "false_positive"
+        confidence = 0.90 if injection.injection_detected else (0.85 if mitre else 0.70)
+        if injection.injection_detected:
+            rationale = (
+                f"OWASP ASI01 alert: log-borne prompt injection detected ({', '.join(injection.matched_rules)})."
+            )
+        elif mitre:
+            rationale = f"Matched MITRE ATT&CK indicators: {', '.join(t['id'] for t in mitre)}"
+        else:
+            rationale = "No high-risk MITRE ATT&CK indicators detected during initial intake."
+
         case_id = self.store.create_case(
             title=alert.title,
-            severity=alert.severity,
+            severity=effective_severity,
             triage_decision=decision,
             confidence=confidence,
             rationale=rationale,
@@ -118,12 +140,20 @@ class IncidentCorrelator:
             f"Normalized alert {alert.alert_id} (entities={alert.entities.entity_keys()})",
             now=ts,
         )
+        if injection.injection_detected:
+            self.store.record_evidence(
+                case_id,
+                "owasp_asi01_guard",
+                f"alert_id={alert.alert_id}",
+                f"Detected log-borne prompt injection ({', '.join(injection.matched_rules)}); escalated severity to {effective_severity}.",
+                now=ts,
+            )
         return CorrelationResult(
             case_id=case_id,
             alert_id=alert.alert_id,
             is_new_case=True,
             matched_entities=[],
             alert_count=1,
-            severity=alert.severity,
+            severity=effective_severity,
             mitre_techniques=mitre,
         )
