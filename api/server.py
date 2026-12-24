@@ -26,6 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
 from soc.store import CaseStore  # noqa: E402
 
@@ -124,6 +125,15 @@ class AgenticSOCApp:
                     "application/json; charset=utf-8",
                     {"stats": stats, "cases": cases},
                 )
+
+            if path == "/api/v1/tuning":
+                raw_min = (query.get("min_occurrences") or ["2"])[0]
+                try:
+                    min_occ = max(1, int(raw_min))
+                except ValueError:
+                    min_occ = 2
+                bundle = generate_tuning_bundle(self.store, min_occurrences=min_occ)
+                return int(HTTPStatus.OK), "application/json; charset=utf-8", bundle
 
             if path.startswith("/api/v1/cases/"):
                 case_id = path.split("/api/v1/cases/", 1)[1].strip("/")
