@@ -121,13 +121,17 @@
       `).join('');
 
       document.getElementById('case-detail').innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <h2>${c.case_id}: ${escapeHtml(c.title)}</h2>
           <div class="actions">
             <button class="success" onclick="decide('${c.case_id}', true)">Approve Containment</button>
             <button class="danger" onclick="decide('${c.case_id}', false)">Reject / Close</button>
+            <button onclick="runPlaybookDry('${c.case_id}')">Dry-Run Playbook</button>
+            <button onclick="loadSimilar('${c.case_id}')">Similar Cases</button>
+            <a href="/api/v1/cases/${c.case_id}/stix" target="_blank"><button type="button">Export STIX 2.1</button></a>
           </div>
         </div>
+        <div id="v2-panel" style="margin:8px 0"></div>
         <p><span class="pill sev-${c.severity}">${c.severity}</span> Status: <strong>${c.status}</strong> · Decision: <strong>${c.triage_decision}</strong> · Containment: <strong>${c.containment_status}</strong></p>
         <p style="color:var(--muted)">${escapeHtml(c.rationale)}</p>
         <h3>MITRE ATT&CK Mappings</h3><div>${mitre}</div>
@@ -135,6 +139,25 @@
         <h3 style="margin-top:14px">Correlated OCSF Alerts (${c.alerts.length})</h3>${alerts}
         <h3 style="margin-top:14px">Tamper-Evident Evidence Provenance Chain (${c.evidence.length})</h3>${evidence}
       `;
+    }
+
+    async function runPlaybookDry(caseId) {
+      const res = await fetch('/api/v1/cases/' + caseId + '/playbooks/c2_beacon_isolation/run', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ dry_run: true })
+      });
+      const rep = await res.json();
+      document.getElementById('v2-panel').innerHTML =
+        `<div class="ev-row"><strong>Playbook Dry-Run (${escapeHtml(rep.playbook)})</strong> · steps=${rep.summary.total_steps}, blocked=${rep.summary.blocked} <div class="hash">SHA-256: ${rep.execution_sha256}</div></div>`;
+    }
+
+    async function loadSimilar(caseId) {
+      const res = await fetch('/api/v2/cases/' + caseId + '/similar?top_k=3');
+      const env = await res.json();
+      const rows = (env.data || []).map(m => `${m.case_id} (${Math.round(m.similarity * 100)}% match — ${escapeHtml(m.title)})`).join('<br/>') || 'No similar historical cases yet.';
+      document.getElementById('v2-panel').innerHTML =
+        `<div class="ev-row"><strong>Historical Incident Memory</strong><div style="margin-top:4px;font-size:13px">${rows}</div></div>`;
     }
 
     async function decide(caseId, approved) {
