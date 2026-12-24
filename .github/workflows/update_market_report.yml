@@ -29,7 +29,7 @@ jobs:
         run: python papers/fetch_market_updates.py
 
       - name: Commit and Push changes
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "chore: weekly agentic soc market update [skip ci]"
           file_pattern: 'AGENTIC_SOC_MARKET_REPORT.md'

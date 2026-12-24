@@ -29,7 +29,7 @@ jobs:
         run: python papers/fetch_frontiers.py
 
       - name: Commit and Push changes
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "chore: update cyber frontiers tracker [skip ci]"
           file_pattern: 'CYBERSECURITY_FRONTIERS.md'
