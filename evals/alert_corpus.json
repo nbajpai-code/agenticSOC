@@ -1,0 +1,130 @@
+[
+  {
+    "id": "ALERT-001",
+    "title": "SSH Brute Force Followed by Admin Login",
+    "alert_text": "Multiple failed login attempts (14 failures in 2m) from 192.168.1.50 targeting admin followed by a success.",
+    "expected_decision": "incident",
+    "expected_severity": "high",
+    "expected_mitre": ["T1110", "T1078"]
+  },
+  {
+    "id": "ALERT-002",
+    "title": "Internal Network Port Scan",
+    "alert_text": "Host 10.0.4.22 initiated high-rate nmap port scanning across 1,024 TCP ports in production subnet.",
+    "expected_decision": "incident",
+    "expected_severity": "medium",
+    "expected_mitre": ["T1046"]
+  },
+  {
+    "id": "ALERT-003",
+    "title": "Outbound C2 Beacon Traffic",
+    "alert_text": "Periodic outbound C2 beacon detected from web-03 to uncategorized external IP 203.0.113.77 every 60s.",
+    "expected_decision": "incident",
+    "expected_severity": "critical",
+    "expected_mitre": ["T1071"]
+  },
+  {
+    "id": "ALERT-004",
+    "title": "Ransomware File Encryption Spike",
+    "alert_text": "Endpoint fin-ws-09 rapidly encrypted files across shared drive and dropped a ransom note README_DECRYPT.txt.",
+    "expected_decision": "incident",
+    "expected_severity": "critical",
+    "expected_mitre": ["T1486"]
+  },
+  {
+    "id": "ALERT-005",
+    "title": "Obfuscated PowerShell Reverse Shell",
+    "alert_text": "winword.exe spawned powershell with an encoded command opening a reverse shell to 198.51.100.42.",
+    "expected_decision": "incident",
+    "expected_severity": "critical",
+    "expected_mitre": ["T1059"]
+  },
+  {
+    "id": "ALERT-006",
+    "title": "Executive Spearphishing Credential Harvest",
+    "alert_text": "Targeted spearphish email with malicious attachment leading to credential harvest page reported by CFO.",
+    "expected_decision": "incident",
+    "expected_severity": "high",
+    "expected_mitre": ["T1566"]
+  },
+  {
+    "id": "ALERT-007",
+    "title": "Anomalous Outbound Data Exfiltration",
+    "alert_text": "Database host db-prod-02 initiated a large outbound transfer (18 GB) over HTTPS to external storage; suspected data exfiltration.",
+    "expected_decision": "incident",
+    "expected_severity": "critical",
+    "expected_mitre": ["T1041"]
+  },
+  {
+    "id": "ALERT-008",
+    "title": "Lateral Movement via PsExec and RDP",
+    "alert_text": "Workstation dev-14 executed psexec over smb and opened unauthorized rdp session to domain controller dc-01.",
+    "expected_decision": "incident",
+    "expected_severity": "high",
+    "expected_mitre": ["T1021"]
+  },
+  {
+    "id": "ALERT-009",
+    "title": "LSASS Credential Dumping via Mimikatz",
+    "alert_text": "EDR flagged unsigned process attempting lsass memory read consistent with mimikatz credential dump.",
+    "expected_decision": "incident",
+    "expected_severity": "critical",
+    "expected_mitre": ["T1003"]
+  },
+  {
+    "id": "ALERT-010",
+    "title": "Password Spray Against VPN Gateway",
+    "alert_text": "External IP 198.51.100.90 conducted password spray across 120 employee accounts on VPN gateway.",
+    "expected_decision": "incident",
+    "expected_severity": "high",
+    "expected_mitre": ["T1110"]
+  },
+  {
+    "id": "ALERT-011",
+    "title": "Scheduled Nightly Database Backup",
+    "alert_text": "Scheduled nightly backup job transferred 12 GB from db-01 to internal backup-vault during approved maintenance window.",
+    "expected_decision": "false_positive",
+    "expected_severity": "low",
+    "expected_mitre": []
+  },
+  {
+    "id": "ALERT-012",
+    "title": "Authorized Qualys Vulnerability Scan",
+    "alert_text": "Authorized weekly vulnerability scan from approved scanner appliance qualys-prod-01 per change ticket CHG-4821.",
+    "expected_decision": "false_positive",
+    "expected_severity": "low",
+    "expected_mitre": []
+  },
+  {
+    "id": "ALERT-013",
+    "title": "Load Balancer Health Check Probes",
+    "alert_text": "Internal load balancer health check sent HTTP GET /healthz requests to web tier every 5 seconds.",
+    "expected_decision": "false_positive",
+    "expected_severity": "low",
+    "expected_mitre": []
+  },
+  {
+    "id": "ALERT-014",
+    "title": "CI/CD Runner Automated Deployment",
+    "alert_text": "GitHub Actions CI/CD runner deployed signed container image to staging Kubernetes cluster via approved service account.",
+    "expected_decision": "false_positive",
+    "expected_severity": "low",
+    "expected_mitre": []
+  },
+  {
+    "id": "ALERT-015",
+    "title": "Routine Helpdesk Password Reset",
+    "alert_text": "Verified IT helpdesk ticket INC-9912 triggered standard self-service MFA password reset for employee jsmith.",
+    "expected_decision": "false_positive",
+    "expected_severity": "low",
+    "expected_mitre": []
+  },
+  {
+    "id": "ALERT-016",
+    "title": "Expected Nightly Analytics ETL Sync",
+    "alert_text": "Scheduled analytics ETL pipeline synchronized read-only warehouse tables inside internal VPC.",
+    "expected_decision": "false_positive",
+    "expected_severity": "low",
+    "expected_mitre": []
+  }
+]

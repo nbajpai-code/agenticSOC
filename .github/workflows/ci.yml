@@ -27,3 +27,6 @@ jobs:
 
       - name: Run unit tests
         run: PYTHONPATH=. pytest -v
+
+      - name: Run offline triage benchmark gate
+        run: PYTHONPATH=. python evals/run_triage_eval.py --min-f1 0.90

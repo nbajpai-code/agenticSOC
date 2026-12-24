@@ -126,11 +126,31 @@ agenticSOC/
 │   │   └── response_agent.py    # Remediation plan generator
 │   └── tools/
 │       └── mock_tools.py        # Simulated SIEM, VirusTotal & Firewall tools
+├── evals/
+│   ├── alert_corpus.json        # 16 labeled SIEM alerts (10 MITRE incidents + 6 false positives)
+│   └── run_triage_eval.py       # Precision/Recall/F1/MITRE benchmark runner (offline & LLM)
+├── tests/                       # Pytest unit & benchmark test suite
 ├── papers/                      # Python fetchers for automated security intel
 ├── talks/                       # CISO talks fetcher
 ├── red/                         # Red-team papers, offensive tooling & references
 └── .github/workflows/           # 8 scheduled GitHub Actions intel pipelines
 ```
+
+---
+
+## 📊 Benchmarking & Evaluation
+
+Evaluate triage **Precision, Recall, F1, False Positive Rate, and MITRE ATT&CK Recall** against the built-in 16-alert corpus (`evals/alert_corpus.json`) covering 10 ATT&CK techniques and 6 realistic false positives:
+
+```bash
+# Deterministic offline baseline (zero API keys, runs in <1s)
+python3 evals/run_triage_eval.py
+
+# Benchmark your live LLM provider (OpenAI / Anthropic / Ollama)
+python3 evals/run_triage_eval.py --mode llm --json
+```
+
+> 📏 For broader Agentic AI & LLM evaluation patterns (Promptfoo, DeepEval, RAGAS, Inspect AI, and enterprise MRO governance), see the companion repository **[`evalFrameworks`](https://github.com/nbajpai-code/evalFrameworks)**.
 
 ---
 
@@ -168,10 +188,10 @@ Contributions, issues, and PRs are very welcome! Milestones:
 - [x] Add **real optional tool connectors** (VirusTotal API v3 & AbuseIPDB with automatic mock fallback)
 - [x] Add **MITRE ATT&CK technique mapping** to Investigation and Response outputs (`soc/mitre.py`)
 - [x] Add **pytest unit tests & GitHub Actions CI** for LangGraph routing, HITL, tools, and MITRE mapping
+- [x] Add **evaluation benchmark suite** for triage precision/recall/F1 and MITRE coverage across realistic alert corpora (`evals/run_triage_eval.py`)
 - [ ] Add live SIEM connectors (Microsoft Sentinel, Splunk, Elastic Security)
-- [ ] Add evaluation benchmark suite for triage precision/recall across realistic alert corpora
 
-See open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) and open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
 
 ### External References
 - [EC-Council Agentic AI for Cybersecurity](https://github.com/ec-council-learning/Agentic-AI-for-Cybersecurity)
