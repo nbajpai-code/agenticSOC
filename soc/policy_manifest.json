@@ -11,11 +11,14 @@
     "entra_signin_lookup": { "action": "allow", "tier": "read_only" },
     "okta_log_lookup": { "action": "allow", "tier": "read_only" },
     "aws_cloudtrail_lookup": { "action": "allow", "tier": "read_only" },
+    "gcp_audit_log_lookup": { "action": "allow", "tier": "read_only" },
     "wazuh_agent_lookup": { "action": "allow", "tier": "read_only" },
+    "crowdstrike_host_lookup": { "action": "allow", "tier": "read_only" },
     "notify_slack_soc": { "action": "allow", "tier": "notification" },
     "create_incident_ticket": { "action": "allow", "tier": "ticketing" },
     "firewall_block_ip": { "action": "require_hitl", "tier": "containment" },
     "isolate_host": { "action": "require_hitl", "tier": "containment" },
+    "crowdstrike_contain_host": { "action": "require_hitl", "tier": "containment" },
     "revoke_user_sessions": { "action": "require_hitl", "tier": "containment" }
   }
 }

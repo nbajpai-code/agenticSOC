@@ -5,6 +5,17 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-24
+
+### Added
+- **Declarative Policy-Gated SOAR Playbook Engine (`soc/playbooks.py`, `soc/playbooks/*.json`):**
+  - Built-in playbooks (`compromised_identity`, `c2_beacon_isolation`, `ransomware_containment`) with dry-run previews, HITL policy gates, SHA-256 execution digests, and rollback instructions.
+  - Added `GET /api/v1/playbooks` and `POST /api/v1/cases/{case_id}/playbooks/{name}/run`.
+- **STIX 2.1 Threat Intelligence Interoperability (`soc/stix.py`):**
+  - Added STIX 2.1 JSON bundle export per case (`GET /api/v1/cases/{case_id}/stix`) and STIX indicator import (`POST /api/v1/intel/stix`) for real-time alert enrichment.
+- **GCP & CrowdStrike Falcon Connectors (`soc/tools/gcp_crowdstrike.py`):**
+  - Added GCP Cloud Audit Logs lookup and CrowdStrike Falcon host lookup/containment with offline mock fallbacks and PolicyEngine manifest controls.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

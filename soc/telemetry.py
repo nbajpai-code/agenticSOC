@@ -153,7 +153,7 @@ def render_prometheus_metrics(
             total_alerts += int(c.get("alert_count", 0))
             full = store.get_case(c["case_id"], tenant_id=tid) or {}
             for ev in full.get("evidence", []):
-                if ev.get("source") == "owasp_asi01_guard":
+                if ev.get("tool_name") in ("owasp_asi01_firewall", "owasp_asi01_guard") or ev.get("source") == "owasp_asi01_guard":
                     asi01_count += 1
         for st, count in sorted(by_status.items()):
             lines.append(f'agenticsoc_cases_total{{tenant="{t_lbl}",status="{_prom_escape(st)}"}} {count}')

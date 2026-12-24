@@ -31,12 +31,14 @@ from soc.__version__ import __version__  # noqa: E402
 from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
+from soc.playbooks import PlaybookEngine  # noqa: E402
 from soc.policy import PolicyEngine  # noqa: E402
 from soc.security import (  # noqa: E402
     SecurityConfig,
     TokenBucketRateLimiter,
     verify_webhook_signature,
 )
+from soc.stix import StixIntelStore, export_case_to_stix  # noqa: E402
 from soc.store import CaseStore  # noqa: E402
 from soc.telemetry import TraceRecorder, render_prometheus_metrics  # noqa: E402
 from soc.tenant import TenantRegistry  # noqa: E402
@@ -94,6 +96,8 @@ class AgenticSOCApp:
         self.store = CaseStore(db_path)
         self.correlator = IncidentCorrelator(self.store, window_minutes=window_minutes)
         self.policy = PolicyEngine()
+        self.playbooks = PlaybookEngine(self.policy)
+        self.stix_intel = StixIntelStore()
         self.tenants = TenantRegistry()
         self.telemetry = TraceRecorder()
         self.security = security or SecurityConfig()
@@ -257,6 +261,24 @@ class AgenticSOCApp:
                 otlp = self.telemetry.export_otlp(tenant_id=active_tenant)
                 return int(HTTPStatus.OK), "application/json; charset=utf-8", otlp
 
+            if path == "/api/v1/playbooks":
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    {"playbooks": self.playbooks.list_playbooks()},
+                )
+
+            if path.startswith("/api/v1/cases/") and path.endswith("/stix"):
+                case_id = path[len("/api/v1/cases/") : -len("/stix")].strip("/")
+                case = self.store.get_case(case_id, tenant_id=active_tenant)
+                if not case:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                return int(HTTPStatus.OK), "application/json; charset=utf-8", export_case_to_stix(case)
+
             if path.startswith("/api/v1/cases/"):
                 case_id = path.split("/api/v1/cases/", 1)[1].strip("/")
                 case = self.store.get_case(case_id, tenant_id=active_tenant)
@@ -286,6 +308,16 @@ class AgenticSOCApp:
                         {"error": "Alert payload cannot be empty."},
                     )
                 result = self.correlator.ingest(raw_alert, tenant_id=active_tenant)
+                # Enrich against imported STIX 2.1 threat intelligence indicators
+                case_after = self.store.get_case(result.case_id, tenant_id=active_tenant) or {}
+                stix_hits = self.stix_intel.match_case(case_after)
+                if stix_hits:
+                    self.store.record_evidence(
+                        result.case_id,
+                        "stix_threat_intel",
+                        f"entity_keys={case_after.get('entity_keys', [])}",
+                        json.dumps({"matches": stix_hits}),
+                    )
                 self.tenants.record_usage(
                     active_tenant,
                     model="heuristic",
@@ -301,10 +333,62 @@ class AgenticSOCApp:
                         "soc.severity": result.severity,
                         "soc.is_new_case": result.is_new_case,
                         "soc.alert_count": result.alert_count,
+                        "soc.stix_hits": len(stix_hits),
                     },
                 )
                 status = HTTPStatus.CREATED if result.is_new_case else HTTPStatus.OK
-                return int(status), "application/json; charset=utf-8", asdict(result)
+                resp_body = asdict(result)
+                if stix_hits:
+                    resp_body["stix_matches"] = stix_hits
+                return int(status), "application/json; charset=utf-8", resp_body
+
+            if path == "/api/v1/intel/stix":
+                try:
+                    summary = self.stix_intel.import_bundle(payload)
+                except ValueError as exc:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": str(exc)},
+                    )
+                return int(HTTPStatus.CREATED), "application/json; charset=utf-8", summary
+
+            if path.startswith("/api/v1/cases/") and "/playbooks/" in path and path.endswith("/run"):
+                inner = path[len("/api/v1/cases/") : -len("/run")].strip("/")
+                parts = inner.split("/playbooks/", 1)
+                if len(parts) != 2:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": "Expected /api/v1/cases/{case_id}/playbooks/{name}/run"},
+                    )
+                case_id, pb_name = parts[0].strip("/"), parts[1].strip("/")
+                case = self.store.get_case(case_id, tenant_id=active_tenant)
+                if not case:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                dry_run = bool(payload.get("dry_run", True))
+                hitl_approved = bool(payload.get("hitl_approved", False))
+                try:
+                    report = self.playbooks.run_playbook(
+                        pb_name, case, dry_run=dry_run, hitl_approved=hitl_approved
+                    )
+                except KeyError as exc:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": str(exc)},
+                    )
+                self.store.record_evidence(
+                    case_id,
+                    f"playbook:{pb_name}",
+                    f"dry_run={dry_run}; hitl_approved={report['hitl_approved']}",
+                    json.dumps(report),
+                )
+                return int(HTTPStatus.OK), "application/json; charset=utf-8", report
 
             if path == "/api/v1/demo/seed":
                 results = [
