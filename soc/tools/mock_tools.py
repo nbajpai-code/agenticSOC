@@ -6,6 +6,7 @@ from langchain_core.tools import tool
 
 from .sentinel import run_sentinel_search
 from .siem_connectors import run_elastic_search, run_splunk_search
+from .soar_webhooks import run_slack_notification, run_ticket_creation
 from .threat_intel import query_abuseipdb, query_virustotal_v3
 
 
@@ -91,6 +92,28 @@ def elastic_security_search(query: str) -> str:
 
 
 @tool
+def notify_slack_soc(title: str, summary: str, severity: str = "high") -> str:
+    """
+    Posts a SOC incident notification card to Slack via SLACK_WEBHOOK_URL,
+    falling back to an offline mock notification when unset.
+    """
+    print(f"\n[Tool] Sending Slack SOC notification: {title}")
+    return run_slack_notification(title, summary, severity)
+
+
+@tool
+def create_incident_ticket(
+    summary: str, description: str, severity: str = "high", system: str = "jira"
+) -> str:
+    """
+    Opens a SOC incident ticket in Jira or ServiceNow when credentials are configured,
+    falling back to an offline mock ticket ID when unset.
+    """
+    print(f"\n[Tool] Creating {system} incident ticket: {summary}")
+    return run_ticket_creation(summary, description, severity, system)
+
+
+@tool
 def firewall_block_ip(ip: str) -> str:
     """
     Simulates a firewall action to block a specific IP address.
@@ -106,5 +129,7 @@ mock_tools_list = [
     elastic_security_search,
     virustotal_lookup,
     abuseipdb_lookup,
+    notify_slack_soc,
+    create_incident_ticket,
     firewall_block_ip,
 ]
