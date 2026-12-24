@@ -33,10 +33,13 @@ from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
 from soc.bus import AlertEventBus  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
+from soc.custody import build_custody_certificate, verify_custody_certificate  # noqa: E402
+from soc.hunter import ThreatHunter  # noqa: E402
 from soc.memory import IncidentMemoryIndex  # noqa: E402
 from soc.outbox import DeliveryOutbox  # noqa: E402
 from soc.playbooks import PlaybookEngine  # noqa: E402
 from soc.policy import PolicyEngine  # noqa: E402
+from soc.policy_sandbox import simulate_policy_manifest  # noqa: E402
 from soc.security import (  # noqa: E402
     SecurityConfig,
     TokenBucketRateLimiter,
@@ -112,6 +115,7 @@ class AgenticSOCApp:
         self.bus = AlertEventBus()
         self.memory = IncidentMemoryIndex()
         self.outbox = DeliveryOutbox()
+        self.hunter = ThreatHunter()
         self.security = security or SecurityConfig()
         self.rate_limiter = TokenBucketRateLimiter(
             rate_per_sec=self.security.rate_limit_rps,
@@ -130,6 +134,14 @@ class AgenticSOCApp:
         if extra_meta:
             meta.update(extra_meta)
         return {"api_version": "2.0", "data": data, "meta": meta}
+
+    def _v3_envelope(
+        self, data: Any, *, tenant_id: str, extra_meta: Optional[Dict[str, Any]] = None
+    ) -> Dict[str, Any]:
+        meta: Dict[str, Any] = {"tenant_id": tenant_id, "version": __version__}
+        if extra_meta:
+            meta.update(extra_meta)
+        return {"api_version": "3.0", "data": data, "meta": meta}
 
     def _ingest_single_alert(self, raw_alert: Any, active_tenant: str, start_ns: int) -> Dict[str, Any]:
         result = self.correlator.ingest(raw_alert, tenant_id=active_tenant)
@@ -272,6 +284,28 @@ class AgenticSOCApp:
                         "version": __version__,
                         "db": self.store.db_path,
                     },
+                )
+
+            if path == "/api/v3/hunts/hypotheses":
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(self.hunter.list_hypotheses(), tenant_id=active_tenant),
+                )
+
+            if path.startswith("/api/v3/cases/") and path.endswith("/custody"):
+                case_id = path[len("/api/v3/cases/") : -len("/custody")].strip("/")
+                cert = build_custody_certificate(self.store, case_id, tenant_id=active_tenant)
+                if not cert:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(cert, tenant_id=active_tenant),
                 )
 
             if path == "/api/v2/cases":
@@ -452,6 +486,54 @@ class AgenticSOCApp:
 
         if upper == "POST":
             payload = body if isinstance(body, dict) else {}
+
+            if path == "/api/v3/hunts/run":
+                hyp_id = payload.get("hypothesis_id")
+                try:
+                    report = self.hunter.run_hunt(
+                        self.store,
+                        tenant_id=active_tenant,
+                        hypothesis_id=str(hyp_id) if hyp_id else None,
+                    )
+                except KeyError as exc:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": str(exc)},
+                    )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(report, tenant_id=active_tenant),
+                )
+
+            if path.startswith("/api/v3/cases/") and path.endswith("/custody/verify"):
+                cert = payload.get("certificate") if "certificate" in payload else payload
+                verification = verify_custody_certificate(cert)
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(verification, tenant_id=active_tenant),
+                )
+
+            if path == "/api/v3/policy/simulate":
+                candidate = payload.get("manifest")
+                if not isinstance(candidate, dict):
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": "Field 'manifest' (object) is required."},
+                    )
+                sim = simulate_policy_manifest(
+                    self.policy,
+                    candidate,
+                    scenarios=payload.get("scenarios"),
+                )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(sim, tenant_id=active_tenant),
+                )
 
             if path == "/api/v2/outbox/flush":
                 summary = self.outbox.flush(tenant_id=active_tenant)

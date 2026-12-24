@@ -5,6 +5,18 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - 2026-12-24
+
+### Added
+- **Autonomous Threat-Hunting Engine (`soc/hunter.py`):**
+  - Proactive hypothesis-driven sweeps (`HUNT-001` Lateral Movement, `HUNT-002` Credential Stuffing, `HUNT-003` C2/Exfiltration, `HUNT-004` OWASP ASI01 Evasion Campaigns) returning confidence scores, shared indicators, recommended playbooks, and KQL pivot queries (`GET /api/v3/hunts/hypotheses`, `POST /api/v3/hunts/run`, `agentic-soc hunt`).
+- **Cryptographic Merkle-Root Evidence Chain-of-Custody (`soc/custody.py`):**
+  - Deterministic binary SHA-256 Merkle tree root & per-leaf inclusion proofs over case evidence with optional HMAC-SHA256 attestation (`GET /api/v3/cases/{case_id}/custody`, `POST /api/v3/cases/{case_id}/custody/verify`).
+- **Policy Simulation Sandbox (`soc/policy_sandbox.py`):**
+  - Dry-run candidate `policy_manifest.json` changes against fail-closed and HITL containment invariants before production deployment (`POST /api/v3/policy/simulate`).
+- **Versioned `/api/v3/` Contract & Migration Guide:**
+  - Standardized `{"api_version": "3.0", "data": ..., "meta": ...}` envelope and `MIGRATION_v2_to_v3.md`.
+
 ## [2.1.0] - 2026-12-24
 
 ### Added

@@ -114,7 +114,7 @@ curl -X POST http://127.0.0.1:8000/api/v2/alerts/batch \
 curl "http://127.0.0.1:8000/api/v2/cases?limit=20&cursor=0"
 ```
 
-> 📦 **Releases & Upgrade Guides:** See [`CHANGELOG.md`](CHANGELOG.md), [`MIGRATION_v1_to_v2.md`](MIGRATION_v1_to_v2.md), and [`SECURITY.md`](SECURITY.md). Install as a package via `pip install .` (`agentic-soc --version`, `agentic-soc serve`, `agentic-soc db-sql`).
+> 📦 **Releases & Upgrade Guides:** See [`CHANGELOG.md`](CHANGELOG.md), [`MIGRATION_v1_to_v2.md`](MIGRATION_v1_to_v2.md), [`MIGRATION_v2_to_v3.md`](MIGRATION_v2_to_v3.md), and [`SECURITY.md`](SECURITY.md). Install as a package via `pip install .` (`agentic-soc --version`, `agentic-soc serve`, `agentic-soc hunt`, `agentic-soc db-sql`).
 
 ### 6. One-Command Turnkey Docker Cyber-Range Demo Lab
 Spin up the full Glass-Box Console + an automated multi-stage attack simulator (4-stage intrusion + OWASP ASI01 log-borne prompt injection + recurring benign noise) in one command:

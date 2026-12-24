@@ -204,5 +204,35 @@ def build_openapi_spec(version: str = __version__) -> Dict[str, Any]:
                     "responses": {"200": {"description": "Outbox flush summary"}},
                 }
             },
+            "/api/v3/hunts/hypotheses": {
+                "get": {
+                    "summary": "List autonomous threat-hunting hypotheses",
+                    "responses": {"200": {"description": "Threat-hunting hypotheses"}},
+                }
+            },
+            "/api/v3/hunts/run": {
+                "post": {
+                    "summary": "Execute proactive hypothesis-driven threat hunt across tenant cases",
+                    "responses": {"200": {"description": "Threat-hunt findings & KQL pivot queries"}},
+                }
+            },
+            "/api/v3/cases/{case_id}/custody": {
+                "get": {
+                    "summary": "Generate Merkle-root Cryptographic Chain-of-Custody Certificate",
+                    "responses": {"200": {"description": "Verifiable Merkle-root custody certificate"}},
+                }
+            },
+            "/api/v3/cases/{case_id}/custody/verify": {
+                "post": {
+                    "summary": "Verify Merkle proofs, root hash, and attestation on a custody certificate",
+                    "responses": {"200": {"description": "Verification result"}},
+                }
+            },
+            "/api/v3/policy/simulate": {
+                "post": {
+                    "summary": "Dry-run candidate PolicyEngine manifest against safety invariants",
+                    "responses": {"200": {"description": "Policy simulation & regression report"}},
+                }
+            },
         },
     }
