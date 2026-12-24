@@ -28,11 +28,13 @@ if str(REPO_ROOT) not in sys.path:
 
 from api.openapi import build_openapi_spec  # noqa: E402
 from soc.__version__ import __version__  # noqa: E402
+from soc.adapters import SUPPORTED_VENDORS, adapt_vendor_webhook  # noqa: E402
 from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
 from soc.bus import AlertEventBus  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
 from soc.memory import IncidentMemoryIndex  # noqa: E402
+from soc.outbox import DeliveryOutbox  # noqa: E402
 from soc.playbooks import PlaybookEngine  # noqa: E402
 from soc.policy import PolicyEngine  # noqa: E402
 from soc.security import (  # noqa: E402
@@ -109,6 +111,7 @@ class AgenticSOCApp:
         self.telemetry = TraceRecorder()
         self.bus = AlertEventBus()
         self.memory = IncidentMemoryIndex()
+        self.outbox = DeliveryOutbox()
         self.security = security or SecurityConfig()
         self.rate_limiter = TokenBucketRateLimiter(
             rate_per_sec=self.security.rate_limit_rps,
@@ -341,6 +344,19 @@ class AgenticSOCApp:
                     ),
                 )
 
+            if path == "/api/v2/outbox":
+                status_filter = (query.get("status") or [None])[0]
+                items = self.outbox.list_items(tenant_id=active_tenant, status=status_filter)
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v2_envelope(
+                        items,
+                        tenant_id=active_tenant,
+                        extra_meta={"count": len(items)},
+                    ),
+                )
+
             if path == "/api/v2/storage/migrations":
                 return (
                     int(HTTPStatus.OK),
@@ -436,6 +452,48 @@ class AgenticSOCApp:
 
         if upper == "POST":
             payload = body if isinstance(body, dict) else {}
+
+            if path == "/api/v2/outbox/flush":
+                summary = self.outbox.flush(tenant_id=active_tenant)
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v2_envelope(summary, tenant_id=active_tenant),
+                )
+
+            if path.startswith("/api/v2/webhooks/"):
+                vendor = path.split("/api/v2/webhooks/", 1)[1].strip("/")
+                if not payload:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": "Webhook payload cannot be empty."},
+                    )
+                try:
+                    resolved_vendor, normalized = adapt_vendor_webhook(vendor, payload)
+                except ValueError as exc:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": str(exc), "supported_vendors": list(SUPPORTED_VENDORS)},
+                    )
+                idem_key = norm_headers.get("idempotency-key")
+                resp_body, was_dup = self.bus.publish_one(
+                    normalized,
+                    tenant_id=active_tenant,
+                    handler=lambda item, tid: self._ingest_single_alert(item, tid, start_ns),
+                    idempotency_key=idem_key,
+                )
+                status = HTTPStatus.CREATED if (resp_body.get("is_new_case") and not was_dup) else HTTPStatus.OK
+                return (
+                    int(status),
+                    "application/json; charset=utf-8",
+                    self._v2_envelope(
+                        resp_body,
+                        tenant_id=active_tenant,
+                        extra_meta={"adapter": resolved_vendor, "deduplicated": was_dup},
+                    ),
+                )
 
             if path == "/api/v2/alerts/batch":
                 alerts = payload.get("alerts")
@@ -563,6 +621,16 @@ class AgenticSOCApp:
                         "application/json; charset=utf-8",
                         {"error": f"Case '{case_id}' not found."},
                     )
+                self.outbox.enqueue(
+                    tenant_id=active_tenant,
+                    event_type="hitl_decision",
+                    target="soar_webhook",
+                    payload={
+                        "case_id": case_id,
+                        "approved": payload["approved"],
+                        "analyst": str(payload.get("analyst") or "soc-analyst"),
+                    },
+                )
                 return int(HTTPStatus.OK), "application/json; charset=utf-8", updated
 
             return (

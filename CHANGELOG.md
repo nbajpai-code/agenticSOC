@@ -5,6 +5,16 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-24
+
+### Added
+- **Native Vendor SIEM/EDR Webhook Adapters (`soc/adapters.py`):**
+  - Added native normalizers for **Splunk**, **Microsoft Sentinel**, **Elastic Security**, **CrowdStrike Falcon**, and **Wazuh** plus automatic vendor detection at `POST /api/v2/webhooks/{vendor|auto}`.
+- **Resilient SOAR Delivery Outbox (`soc/outbox.py`):**
+  - Added transactional outbox with exponential-backoff retry and dead-lettering (`GET /api/v2/outbox`, `POST /api/v2/outbox/flush`), automatically queueing HITL containment decisions for downstream SOAR webhooks.
+- **Glass-Box Console v2 Controls (`api/console.html`):**
+  - Added one-click STIX 2.1 bundle export, similar historical case lookup (`/api/v2/cases/{id}/similar`), and policy-gated playbook dry-run buttons directly inside the case inspector.
+
 ## [2.0.0] - 2026-12-24
 
 ### Added

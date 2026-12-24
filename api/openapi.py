@@ -186,5 +186,23 @@ def build_openapi_spec(version: str = __version__) -> Dict[str, Any]:
                     "responses": {"200": {"description": "Storage migration metadata"}},
                 }
             },
+            "/api/v2/webhooks/{vendor}": {
+                "post": {
+                    "summary": "Ingest native Splunk, Sentinel, Elastic, CrowdStrike, Wazuh, or auto-detected webhook payloads",
+                    "responses": {"201": {"description": "Normalized and correlated alert"}},
+                }
+            },
+            "/api/v2/outbox": {
+                "get": {
+                    "summary": "Inspect resilient SOAR delivery outbox items per tenant",
+                    "responses": {"200": {"description": "Tenant outbox queue"}},
+                }
+            },
+            "/api/v2/outbox/flush": {
+                "post": {
+                    "summary": "Deliver all due outbox items with exponential-backoff retry handling",
+                    "responses": {"200": {"description": "Outbox flush summary"}},
+                }
+            },
         },
     }
