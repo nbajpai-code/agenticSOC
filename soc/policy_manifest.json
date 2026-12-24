@@ -1,0 +1,21 @@
+{
+  "version": "1.0",
+  "default_action": "deny",
+  "tools": {
+    "search_sim_logs": { "action": "allow", "tier": "read_only" },
+    "sentinel_kql_search": { "action": "allow", "tier": "read_only" },
+    "splunk_search": { "action": "allow", "tier": "read_only" },
+    "elastic_security_search": { "action": "allow", "tier": "read_only" },
+    "virustotal_lookup": { "action": "allow", "tier": "read_only" },
+    "abuseipdb_lookup": { "action": "allow", "tier": "read_only" },
+    "entra_signin_lookup": { "action": "allow", "tier": "read_only" },
+    "okta_log_lookup": { "action": "allow", "tier": "read_only" },
+    "aws_cloudtrail_lookup": { "action": "allow", "tier": "read_only" },
+    "wazuh_agent_lookup": { "action": "allow", "tier": "read_only" },
+    "notify_slack_soc": { "action": "allow", "tier": "notification" },
+    "create_incident_ticket": { "action": "allow", "tier": "ticketing" },
+    "firewall_block_ip": { "action": "require_hitl", "tier": "containment" },
+    "isolate_host": { "action": "require_hitl", "tier": "containment" },
+    "revoke_user_sessions": { "action": "require_hitl", "tier": "containment" }
+  }
+}
