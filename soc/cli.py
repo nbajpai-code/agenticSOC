@@ -34,6 +34,11 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     sub.add_parser("db-sql", help="Print idempotent PostgreSQL v2.0 schema migration DDL")
 
+    p_hunt = sub.add_parser("hunt", help="Run autonomous hypothesis-driven threat hunt")
+    p_hunt.add_argument("--db", default="agentic_soc.db")
+    p_hunt.add_argument("--tenant", default="default")
+    p_hunt.add_argument("--hypothesis", default=None)
+
     args = parser.parse_args(argv)
 
     if args.command == "serve":
@@ -70,6 +75,20 @@ def main(argv: Optional[List[str]] = None) -> int:
         from soc.storage import generate_postgres_migration_sql
 
         print(generate_postgres_migration_sql(), end="")
+        return 0
+
+    if args.command == "hunt":
+        from soc.hunter import ThreatHunter
+        from soc.store import CaseStore
+
+        store = CaseStore(args.db)
+        try:
+            report = ThreatHunter().run_hunt(
+                store, tenant_id=args.tenant, hypothesis_id=args.hypothesis
+            )
+            print(json.dumps(report, indent=2))
+        finally:
+            store.close()
         return 0
 
     parser.print_help()

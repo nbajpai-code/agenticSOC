@@ -6,8 +6,9 @@ Security patches and critical fixes are provided for the latest minor release on
 
 | Version | Supported |
 | :--- | :---: |
+| `3.x` | Yes |
 | `2.x` | Yes |
-| `1.x` | Yes |
+| `1.x` | Security fixes only |
 | `< 1.0` | No |
 
 ## Security Architecture Highlights
