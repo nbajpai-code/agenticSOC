@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentic-soc"
+version = "1.0.0"
+description = "Open-source Glass-Box Agentic SOC: OCSF correlation, Policy-as-Code & OWASP ASI01 guard, MCP bus, Sigma/KQL tuning, and multi-tenant compliance."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [
+  {name = "Niraj Bajpai"}
+]
+keywords = [
+  "cybersecurity",
+  "soc",
+  "agentic-ai",
+  "ocsf",
+  "mcp",
+  "owasp",
+  "mitre-attack",
+  "langgraph",
+  "siem",
+  "soar",
+]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Information Technology",
+  "Intended Audience :: System Administrators",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Security",
+]
+# Core runtime (Webhook API, OCSF, SQLite store, PolicyEngine, MCP, Compliance, Tuning) uses Python stdlib only.
+dependencies = []
+
+[project.optional-dependencies]
+llm = [
+  "langchain>=0.3.27,<0.4.0",
+  "langchain-core>=0.3.83,<0.4.0",
+  "langchain-openai>=0.3.35,<0.4.0",
+  "langgraph>=0.6.11,<0.7.0",
+  "openai>=2.6.0,<3.0.0",
+  "pydantic>=2.0.0,<3.0.0",
+  "python-dotenv>=1.1.1,<2.0.0",
+]
+dev = [
+  "pytest>=7.4.0",
+  "build>=1.0.0",
+]
+
+[project.scripts]
+agentic-soc = "soc.cli:main"
+agentic-soc-api = "api.server:main"
+
+[project.urls]
+Homepage = "https://github.com/nbajpai-code/agenticSOC"
+Repository = "https://github.com/nbajpai-code/agenticSOC"
+Issues = "https://github.com/nbajpai-code/agenticSOC/issues"
+Changelog = "https://github.com/nbajpai-code/agenticSOC/blob/main/CHANGELOG.md"
+
+[tool.setuptools.packages.find]
+include = ["soc*", "api*", "evals*"]
+
+[tool.setuptools.package-data]
+soc = ["policy_manifest.json", "playbooks/*.json"]
+api = ["console.html"]
+evals = ["*.json", "LEADERBOARD.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

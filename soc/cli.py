@@ -1,0 +1,72 @@
+"""Unified CLI entrypoint for agenticSOC (zero-dep core with lazy LLM loading)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from typing import List, Optional
+
+from soc.__version__ import __version__
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="agentic-soc",
+        description="agenticSOC — Open-source Glass-Box Agentic Security Operations Center",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"agentic-soc {__version__}",
+    )
+    sub = parser.add_subparsers(dest="command")
+
+    p_serve = sub.add_parser("serve", help="Run the Glass-Box Webhook API & Console")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8000)
+    p_serve.add_argument("--db", default="agentic_soc.db")
+    p_serve.add_argument("--window", type=int, default=60)
+
+    p_comp = sub.add_parser("compliance", help="Export signed OWASP ASI & NIST AI RMF audit bundle")
+    p_comp.add_argument("--db", default="agentic_soc.db")
+    p_comp.add_argument("--tenant", default="default")
+
+    args = parser.parse_args(argv)
+
+    if args.command == "serve":
+        from api.server import AgenticSOCServer
+
+        server = AgenticSOCServer(
+            (args.host, args.port), db_path=args.db, window_minutes=args.window
+        )
+        print(
+            f"agenticSOC v{__version__} listening on http://{args.host}:{args.port}/"
+        )
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
+
+    if args.command == "compliance":
+        from soc.compliance import generate_compliance_bundle
+        from soc.policy import PolicyEngine
+        from soc.store import CaseStore
+
+        store = CaseStore(args.db)
+        try:
+            bundle = generate_compliance_bundle(store, PolicyEngine(), tenant_id=args.tenant)
+            print(json.dumps(bundle, indent=2))
+        finally:
+            store.close()
+        return 0
+
+    parser.print_help()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

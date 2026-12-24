@@ -5,7 +5,8 @@
 **Multi-Agent Security Operations Center built with LangGraph & LangChain — plus an Automated Cybersecurity Intelligence Hub**
 
 [![CI](https://github.com/nbajpai-code/agenticSOC/actions/workflows/ci.yml/badge.svg)](https://github.com/nbajpai-code/agenticSOC/actions/workflows/ci.yml)
-[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![Release](https://img.shields.io/github/v/release/nbajpai-code/agenticSOC?style=flat-square&color=blue)](https://github.com/nbajpai-code/agenticSOC/releases)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Stateful%20Workflow-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langgraph)
 [![LangChain](https://img.shields.io/badge/LangChain-Tool%20Calling-1C3C3C?style=flat-square)](https://github.com/langchain-ai/langchain)
 [![Automated Intel](https://img.shields.io/badge/Threat%20Intel-8%20Auto--Updated%20Feeds-7aa2f7?style=flat-square&logo=githubactions&logoColor=white)](#-automated-cybersecurity-intelligence-hub)

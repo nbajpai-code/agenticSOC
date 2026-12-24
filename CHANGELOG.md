@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to **agenticSOC** are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-12-24
+
+### Added
+- **Packaging & Release Engineering:** Added `pyproject.toml`, single-source `soc/__version__.py`, unified `agentic-soc` & `agentic-soc-api` CLI entrypoints, `SECURITY.md`, and automated tag-triggered `.github/workflows/release.yml` (wheel/sdist build, clean install verification, SHA-256 checksums, and GitHub Release publication).
+- **Phase 1 — Event-Driven OCSF Core & Glass-Box Console:**
+  - `soc/ocsf.py`: OCSF v1.x alert normalization (`2004`, `3002`, `4001`) and entity extraction.
+  - `soc/store.py`: Persistent SQLite Case & SHA-256 Evidence Provenance Store.
+  - `soc/correlator.py`: Multi-alert incident clustering and severity escalation.
+  - `api/server.py` & `api/console.html`: Zero-dependency Webhook API and Glass-Box Trace Console with HITL approvals.
+- **Phase 2 — Policy-as-Code, OWASP ASI01 Guard, MCP & Cloud/Identity/EDR Connectors:**
+  - `soc/policy.py` & `soc/policy_manifest.json`: Fail-closed deterministic capability manifest and log-borne prompt-injection firewall (OWASP ASI01).
+  - `soc/tools/mcp_bridge.py`: MCP JSON-RPC 2.0 tool bus guarded by `PolicyEngine`.
+  - `soc/tools/identity_cloud_edr.py`: Microsoft Entra ID, Okta, AWS CloudTrail, and Wazuh connectors with offline mock fallback (alongside Sentinel, Splunk, Elastic, Slack, Jira, ServiceNow, VirusTotal v3, and AbuseIPDB).
+- **Phase 3 — 100-Alert Adversarial Benchmark Leaderboard & Detection Engineering Agent:**
+  - `evals/alert_corpus_v2.json` & `evals/LEADERBOARD.md`: 100-alert multi-domain & 20-alert OWASP ASI01 adversarial evaluation corpus and public leaderboard.
+  - `soc/agents/detection_agent.py` & `GET /api/v1/tuning`: Automatic Sigma YAML, Microsoft Sentinel KQL, and Splunk SPL tuning rules from recurring false positives.
+- **Phase 4 — Multi-Tenant MSSP Isolation, Compliance Export & Docker Cyber-Range Lab:**
+  - `soc/tenant.py`: Per-tenant MSSP registry, API keys, token/cost metering, and budget alerts (`X-Tenant-ID`, `GET /api/v1/metrics`).
+  - `soc/compliance.py`: SHA-256 signed OWASP ASI01/02/03/09 & NIST AI RMF compliance export (`GET /api/v1/compliance/report`).
+  - `Dockerfile`, `docker-compose.demo.yml`, and `scripts/attack_simulator.py`: 1-command turnkey cyber-range demo lab.
