@@ -209,7 +209,7 @@ Contributions, issues, and PRs are very welcome! Milestones:
 - [x] Add **live SIEM connectors** with offline mock fallback (Microsoft Sentinel, Splunk, Elastic Security under `soc/tools/`)
 - [x] Add **SOAR webhook & ticketing integrations** with offline mock fallback (Slack, Jira, ServiceNow in `soc/tools/soar_webhooks.py`)
 - [x] Add **OCSF alert normalization, SQLite case/evidence provenance store, multi-alert incident correlation, and Glass-Box Webhook Console** (`soc/ocsf.py`, `soc/store.py`, `soc/correlator.py`, `api/server.py`)
-- [ ] Add **MCP tool bus**, Identity/Cloud/EDR connectors (Entra ID, Okta, AWS CloudTrail, Wazuh), and deterministic **Policy Engine + Prompt-Injection Firewall** (`soc/policy.py`)
+- [x] Add **MCP tool bus**, Identity/Cloud/EDR connectors (Entra ID, Okta, AWS CloudTrail, Wazuh), and deterministic **Policy Engine + OWASP ASI01 Prompt-Injection Firewall** (`soc/policy.py`, `soc/tools/mcp_bridge.py`, `soc/tools/identity_cloud_edr.py`)
 - [ ] Expand to **100+ real-world & adversarial alert benchmark corpus** with public LLM-for-SOC leaderboard
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.

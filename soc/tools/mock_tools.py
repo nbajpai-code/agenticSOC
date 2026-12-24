@@ -4,6 +4,12 @@ import os
 
 from langchain_core.tools import tool
 
+from .identity_cloud_edr import (
+    run_aws_cloudtrail_lookup,
+    run_entra_signin_lookup,
+    run_okta_log_lookup,
+    run_wazuh_agent_lookup,
+)
 from .sentinel import run_sentinel_search
 from .siem_connectors import run_elastic_search, run_splunk_search
 from .soar_webhooks import run_slack_notification, run_ticket_creation
@@ -114,6 +120,45 @@ def create_incident_ticket(
 
 
 @tool
+def entra_signin_lookup(user_principal: str) -> str:
+    """
+    Queries Microsoft Entra ID sign-in logs via Graph API when AZURE_GRAPH_BEARER_TOKEN
+    is configured; otherwise falls back to mock Entra ID sign-in events.
+    """
+    print(f"\n[Tool] Checking Entra ID sign-ins for: {user_principal}")
+    return run_entra_signin_lookup(user_principal)
+
+
+@tool
+def okta_log_lookup(query: str) -> str:
+    """
+    Queries Okta System Log API when OKTA_DOMAIN and OKTA_API_TOKEN are set;
+    otherwise falls back to mock Okta authentication events.
+    """
+    print(f"\n[Tool] Checking Okta System Log for: {query}")
+    return run_okta_log_lookup(query)
+
+
+@tool
+def aws_cloudtrail_lookup(indicator: str) -> str:
+    """
+    Queries AWS CloudTrail events via configured gateway or falls back to mock IAM/CloudTrail events.
+    """
+    print(f"\n[Tool] Checking AWS CloudTrail for: {indicator}")
+    return run_aws_cloudtrail_lookup(indicator)
+
+
+@tool
+def wazuh_agent_lookup(agent_query: str) -> str:
+    """
+    Queries Wazuh Manager REST API for endpoint status & EDR telemetry when configured;
+    otherwise falls back to mock Wazuh endpoint alerts.
+    """
+    print(f"\n[Tool] Checking Wazuh EDR for: {agent_query}")
+    return run_wazuh_agent_lookup(agent_query)
+
+
+@tool
 def firewall_block_ip(ip: str) -> str:
     """
     Simulates a firewall action to block a specific IP address.
@@ -127,6 +172,10 @@ mock_tools_list = [
     sentinel_kql_search,
     splunk_search,
     elastic_security_search,
+    entra_signin_lookup,
+    okta_log_lookup,
+    aws_cloudtrail_lookup,
+    wazuh_agent_lookup,
     virustotal_lookup,
     abuseipdb_lookup,
     notify_slack_soc,
