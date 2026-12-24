@@ -4,6 +4,7 @@ import os
 
 from langchain_core.tools import tool
 
+from .sentinel import run_sentinel_search
 from .threat_intel import query_abuseipdb, query_virustotal_v3
 
 
@@ -58,6 +59,17 @@ def abuseipdb_lookup(ip: str) -> str:
 
 
 @tool
+def sentinel_kql_search(query: str) -> str:
+    """
+    Searches Microsoft Sentinel logs (SecurityEvent, SigninLogs, CommonSecurityLog) via KQL.
+    Uses live Azure Monitor Log Analytics REST API when AZURE_SENTINEL_WORKSPACE_ID and
+    AZURE_SENTINEL_BEARER_TOKEN are set; otherwise falls back to mock Sentinel events.
+    """
+    print(f"\n[Tool] Searching Microsoft Sentinel logs for: {query}")
+    return run_sentinel_search(query)
+
+
+@tool
 def firewall_block_ip(ip: str) -> str:
     """
     Simulates a firewall action to block a specific IP address.
@@ -66,4 +78,10 @@ def firewall_block_ip(ip: str) -> str:
     return f"Successfully executed block rule for IP {ip}."
 
 
-mock_tools_list = [search_sim_logs, virustotal_lookup, abuseipdb_lookup, firewall_block_ip]
+mock_tools_list = [
+    search_sim_logs,
+    sentinel_kql_search,
+    virustotal_lookup,
+    abuseipdb_lookup,
+    firewall_block_ip,
+]
