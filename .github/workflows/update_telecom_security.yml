@@ -29,7 +29,7 @@ jobs:
         run: python papers/fetch_telecom_security.py
 
       - name: Commit and Push changes
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "chore: update telecom security tracker [skip ci]"
           file_pattern: 'TELECOM_SECURITY_PROTOCOLS.md'
