@@ -5,6 +5,7 @@ import os
 from langchain_core.tools import tool
 
 from .sentinel import run_sentinel_search
+from .siem_connectors import run_elastic_search, run_splunk_search
 from .threat_intel import query_abuseipdb, query_virustotal_v3
 
 
@@ -70,6 +71,26 @@ def sentinel_kql_search(query: str) -> str:
 
 
 @tool
+def splunk_search(query: str) -> str:
+    """
+    Searches Splunk SIEM events via SPL REST export API.
+    Uses live Splunk when SPLUNK_BASE_URL and SPLUNK_TOKEN are set; otherwise falls back to mock logs.
+    """
+    print(f"\n[Tool] Searching Splunk SIEM logs for: {query}")
+    return run_splunk_search(query)
+
+
+@tool
+def elastic_security_search(query: str) -> str:
+    """
+    Searches Elastic Security / Elasticsearch logs via _search REST API.
+    Uses live Elastic when ELASTIC_URL and ELASTIC_API_KEY are set; otherwise falls back to mock hits.
+    """
+    print(f"\n[Tool] Searching Elastic Security logs for: {query}")
+    return run_elastic_search(query)
+
+
+@tool
 def firewall_block_ip(ip: str) -> str:
     """
     Simulates a firewall action to block a specific IP address.
@@ -81,6 +102,8 @@ def firewall_block_ip(ip: str) -> str:
 mock_tools_list = [
     search_sim_logs,
     sentinel_kql_search,
+    splunk_search,
+    elastic_security_search,
     virustotal_lookup,
     abuseipdb_lookup,
     firewall_block_ip,
