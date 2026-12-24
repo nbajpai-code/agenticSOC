@@ -5,6 +5,22 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-24
+
+### Added
+- **Pluggable Storage Architecture (`soc/storage/`):**
+  - Added `CaseRepository` protocol, `SQLiteCaseRepository` (default zero-dep backend), and `PostgresCaseRepository` with idempotent PostgreSQL DDL migrations (`agentic-soc db-sql`, `GET /api/v2/storage/migrations`).
+- **Idempotent Event Bus & Dead-Letter Queue (`soc/bus.py`):**
+  - Added `AlertEventBus` with `Idempotency-Key` deduplication, per-item DLQ isolation (`POST /api/v2/alerts/batch`, `GET /api/v2/dlq`), and a pluggable `QueueAdapter` protocol for Redis Streams / Kafka workers.
+- **Zero-Dependency Historical Incident Memory (`soc/memory.py`):**
+  - Added TF-IDF cosine similarity indexing across tenant-scoped cases (`GET /api/v2/cases/{case_id}/similar`) surfacing similar past verdicts and shared indicators.
+- **Versioned `/api/v2/` HTTP Contract & Migration Guide:**
+  - Standardized `{"api_version": "2.0", "data": ..., "meta": ...}` response envelope and cursor-paginated `GET /api/v2/cases?limit=20&cursor=...`.
+  - Added `MIGRATION_v1_to_v2.md` detailing upgrade steps from v1.x to v2.0.0.
+
+### Changed
+- `/api/v1/*` routes remain backward-compatible in v2.0.0 and now emit HTTP `Deprecation: true` and `Sunset: 2027-06-30` headers.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added

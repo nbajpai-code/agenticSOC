@@ -32,6 +32,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_comp.add_argument("--db", default="agentic_soc.db")
     p_comp.add_argument("--tenant", default="default")
 
+    sub.add_parser("db-sql", help="Print idempotent PostgreSQL v2.0 schema migration DDL")
+
     args = parser.parse_args(argv)
 
     if args.command == "serve":
@@ -62,6 +64,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(json.dumps(bundle, indent=2))
         finally:
             store.close()
+        return 0
+
+    if args.command == "db-sql":
+        from soc.storage import generate_postgres_migration_sql
+
+        print(generate_postgres_migration_sql(), end="")
         return 0
 
     parser.print_help()

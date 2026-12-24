@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentic-soc"
-version = "1.2.0"
+version = "2.0.0"
 description = "Open-source Glass-Box Agentic SOC: OCSF correlation, Policy-as-Code & OWASP ASI01 guard, MCP bus, Sigma/KQL tuning, and multi-tenant compliance."
 readme = "README.md"
 license = {text = "MIT"}
@@ -48,6 +48,9 @@ llm = [
   "openai>=2.6.0,<3.0.0",
   "pydantic>=2.0.0,<3.0.0",
   "python-dotenv>=1.1.1,<2.0.0",
+]
+postgres = [
+  "psycopg[binary]>=3.1.0",
 ]
 dev = [
   "pytest>=7.4.0",

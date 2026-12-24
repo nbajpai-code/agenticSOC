@@ -104,7 +104,17 @@ curl -H "X-Tenant-ID: acme-corp" http://127.0.0.1:8000/api/v1/tuning
 # Export signed OWASP ASI01–09 & NIST AI RMF compliance audit bundle + tenant cost metrics
 curl -H "X-Tenant-ID: acme-corp" http://127.0.0.1:8000/api/v1/compliance/report
 curl -H "X-Tenant-ID: acme-corp" http://127.0.0.1:8000/api/v1/metrics
+curl http://127.0.0.1:8000/metrics             # Prometheus 0.0.4 exposition
+curl http://127.0.0.1:8000/api/v1/openapi.json # OpenAPI 3.1.0 schema
+
+# v2.0 API: Idempotent batch ingestion, cursor-paginated cases, historical incident memory & STIX 2.1
+curl -X POST http://127.0.0.1:8000/api/v2/alerts/batch \
+  -H "Content-Type: application/json" -H "Idempotency-Key: batch-001" \
+  -d '{"alerts": [{"title": "SSH Brute Force", "message": "15 failed logins from 192.168.1.50"}]}'
+curl "http://127.0.0.1:8000/api/v2/cases?limit=20&cursor=0"
 ```
+
+> 📦 **Releases & Upgrade Guides:** See [`CHANGELOG.md`](CHANGELOG.md), [`MIGRATION_v1_to_v2.md`](MIGRATION_v1_to_v2.md), and [`SECURITY.md`](SECURITY.md). Install as a package via `pip install .` (`agentic-soc --version`, `agentic-soc serve`, `agentic-soc db-sql`).
 
 ### 6. One-Command Turnkey Docker Cyber-Range Demo Lab
 Spin up the full Glass-Box Console + an automated multi-stage attack simulator (4-stage intrusion + OWASP ASI01 log-borne prompt injection + recurring benign noise) in one command:
