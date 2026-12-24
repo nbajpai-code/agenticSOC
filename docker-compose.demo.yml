@@ -1,0 +1,34 @@
+services:
+  agentic-soc:
+    build: .
+    container_name: agentic-soc-console
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  attack-simulator:
+    build: .
+    container_name: agentic-soc-attack-sim
+    depends_on:
+      agentic-soc:
+        condition: service_healthy
+    command:
+      [
+        "python3",
+        "scripts/attack_simulator.py",
+        "--target",
+        "http://agentic-soc:8000",
+        "--tenant",
+        "default",
+        "--delay",
+        "0.5"
+      ]
+    restart: "no"
