@@ -78,6 +78,19 @@ class TenantRegistry:
             return False
         return hmac.compare_digest(cfg.api_key_hash, hash_api_key(api_key))
 
+    def authenticate_api_key(self, api_key: Optional[str]) -> Optional[str]:
+        """Resolve and return tenant_id matching a configured API key, or None."""
+        if not api_key:
+            return None
+        candidate = hash_api_key(api_key)
+        for tid, cfg in self._tenants.items():
+            if cfg.api_key_hash and hmac.compare_digest(cfg.api_key_hash, candidate):
+                return tid
+        return None
+
+    def list_tenants(self) -> List[Dict[str, Any]]:
+        return [asdict(cfg) for cfg in self._tenants.values()]
+
     def record_usage(
         self,
         tenant_id: str,

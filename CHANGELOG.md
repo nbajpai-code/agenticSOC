@@ -5,6 +5,18 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-24
+
+### Added
+- **OpenTelemetry & Prometheus Observability (`soc/telemetry.py`):**
+  - Added `TraceRecorder` emitting OTLP-compatible JSON spans (`GET /api/v1/traces`) on alert ingestion.
+  - Added Prometheus 0.0.4 text exposition endpoint (`GET /metrics`) covering build info, per-tenant alerts, case counts by status, OWASP ASI01 blocks, LLM tokens, estimated cost, and security rejection counters.
+- **Webhook & API Security Middleware (`soc/security.py`):**
+  - Added HMAC-SHA256 inbound webhook signing/verification (`X-SOC-Signature-256` + `X-SOC-Timestamp` replay-window protection).
+  - Added per-tenant `TokenBucketRateLimiter` (`429 Too Many Requests`) and optional `X-API-Key` authentication enforcement.
+- **OpenAPI 3.1.0 Schema (`api/openapi.py`):**
+  - Added machine-readable API contract at `GET /api/v1/openapi.json`.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added
