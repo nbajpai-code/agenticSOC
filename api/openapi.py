@@ -234,5 +234,23 @@ def build_openapi_spec(version: str = __version__) -> Dict[str, Any]:
                     "responses": {"200": {"description": "Policy simulation & regression report"}},
                 }
             },
+            "/api/v3/cases/{case_id}/sarif": {
+                "get": {
+                    "summary": "Export correlated case findings in SARIF 2.1.0 format",
+                    "responses": {"200": {"description": "SARIF 2.1.0 JSON log"}},
+                }
+            },
+            "/api/v3/cases/{case_id}/brief": {
+                "get": {
+                    "summary": "Generate CISO-ready Markdown Executive Incident Brief",
+                    "responses": {"200": {"description": "Executive brief with Merkle custody root"}},
+                }
+            },
+            "/api/v3/sla": {
+                "get": {
+                    "summary": "Compute tenant MTTD/MTTT/MTTR SLA compliance and breaches",
+                    "responses": {"200": {"description": "Tenant SLA compliance metrics"}},
+                }
+            },
         },
     }

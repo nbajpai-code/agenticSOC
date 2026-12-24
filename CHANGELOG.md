@@ -5,6 +5,15 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.0] - 2026-12-24
+
+### Added
+- **SARIF 2.1.0 Exporter (`soc/sarif.py`, `GET /api/v3/cases/{case_id}/sarif`):** Export correlated SOC findings in SARIF 2.1.0 format for GitHub Code Scanning and GRC pipelines.
+- **Executive Incident Briefs (`soc/brief.py`, `GET /api/v3/cases/{case_id}/brief`):** CISO-ready Markdown summaries combining MITRE ATT&CK coverage, alert timelines, and Merkle-root evidence custody.
+- **SLA Tracker (`soc/sla.py`, `GET /api/v3/sla`):** Per-tenant MTTR tracking, severity-tier targets, breach reporting, and compliance percentage calculation.
+- **LangGraph OWASP ASI01 Prompt Guard (`soc/agents/prompt_guard.py`):** Sanitizes untrusted telemetry and escalates log-borne prompt injections inside LangGraph Triage & Investigation agents.
+- **Security CI & Dependabot:** Added `.github/workflows/security.yml` (Ruff + Bandit) and `.github/dependabot.yml`.
+
 ## [3.0.0] - 2026-12-24
 
 ### Added

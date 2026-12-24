@@ -30,6 +30,7 @@ from api.openapi import build_openapi_spec  # noqa: E402
 from soc.__version__ import __version__  # noqa: E402
 from soc.adapters import SUPPORTED_VENDORS, adapt_vendor_webhook  # noqa: E402
 from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
+from soc.brief import generate_executive_brief  # noqa: E402
 from soc.bus import AlertEventBus  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
@@ -40,11 +41,13 @@ from soc.outbox import DeliveryOutbox  # noqa: E402
 from soc.playbooks import PlaybookEngine  # noqa: E402
 from soc.policy import PolicyEngine  # noqa: E402
 from soc.policy_sandbox import simulate_policy_manifest  # noqa: E402
+from soc.sarif import export_case_to_sarif  # noqa: E402
 from soc.security import (  # noqa: E402
     SecurityConfig,
     TokenBucketRateLimiter,
     verify_webhook_signature,
 )
+from soc.sla import compute_tenant_sla  # noqa: E402
 from soc.stix import StixIntelStore, export_case_to_stix  # noqa: E402
 from soc.storage import (  # noqa: E402
     POSTGRES_MIGRATIONS,
@@ -284,6 +287,44 @@ class AgenticSOCApp:
                         "version": __version__,
                         "db": self.store.db_path,
                     },
+                )
+
+            if path == "/api/v3/sla":
+                sla = compute_tenant_sla(self.store, tenant_id=active_tenant)
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(sla, tenant_id=active_tenant),
+                )
+
+            if path.startswith("/api/v3/cases/") and path.endswith("/sarif"):
+                case_id = path[len("/api/v3/cases/") : -len("/sarif")].strip("/")
+                case = self.store.get_case(case_id, tenant_id=active_tenant)
+                if not case:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/sarif+json; charset=utf-8",
+                    export_case_to_sarif(case),
+                )
+
+            if path.startswith("/api/v3/cases/") and path.endswith("/brief"):
+                case_id = path[len("/api/v3/cases/") : -len("/brief")].strip("/")
+                brief = generate_executive_brief(self.store, case_id, tenant_id=active_tenant)
+                if not brief:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(brief, tenant_id=active_tenant),
                 )
 
             if path == "/api/v3/hunts/hypotheses":
