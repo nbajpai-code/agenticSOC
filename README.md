@@ -190,7 +190,7 @@ Contributions, issues, and PRs are very welcome! Milestones:
 - [x] Add **pytest unit tests & GitHub Actions CI** for LangGraph routing, HITL, tools, and MITRE mapping
 - [x] Add **evaluation benchmark suite** for triage precision/recall/F1 and MITRE coverage across realistic alert corpora (`evals/run_triage_eval.py`)
 - [x] Add **live SIEM connectors** with offline mock fallback (Microsoft Sentinel, Splunk, Elastic Security under `soc/tools/`)
-- [ ] Add SOAR webhook & ticketing integrations (Jira, ServiceNow, Slack interactive approval)
+- [x] Add **SOAR webhook & ticketing integrations** with offline mock fallback (Slack, Jira, ServiceNow in `soc/tools/soar_webhooks.py`)
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
 
