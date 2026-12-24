@@ -1,0 +1,25 @@
+name: Security & Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Ruff and Bandit
+        run: pip install ruff bandit
+      - name: Run Ruff static checks on soc/ and api/
+        run: ruff check soc api --select E9,F63,F7,F82
+      - name: Run Bandit SAST scan on soc/ and api/
+        run: bandit -r soc api -ll -s B310,B608 -q
