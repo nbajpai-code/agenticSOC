@@ -86,6 +86,17 @@ python main.py --provider ollama --model llama3.1
 python main.py --alert "Critical Alert: Outbound C2 beacon detected from host web-03 to 192.168.1.50 with hash bad_hash"
 ```
 
+### 5. Launch the Event-Driven Webhook API & Glass-Box Console (Zero Extra Deps)
+```bash
+python3 api/server.py --host 127.0.0.1 --port 8000
+# Open http://127.0.0.1:8000/ and click "Seed Demo Attack Chain"
+
+# Or ingest OCSF / SIEM webhook alerts via curl
+curl -X POST http://127.0.0.1:8000/api/v1/alerts \
+  -H "Content-Type: application/json" \
+  -d '{"class_uid": 3002, "severity_id": 4, "title": "SSH Brute Force", "message": "15 failed logins targeting admin from 192.168.1.50", "src_ip": "192.168.1.50"}'
+```
+
 ### Example Output
 ```text
 --- Triage Result: INCIDENT ---
@@ -117,7 +128,13 @@ agenticSOC/
 ├── main.py                      # CLI entrypoint (--alert)
 ├── requirements.txt             # Lightweight runtime dependencies
 ├── .env.example                 # Environment variable template
+├── api/
+│   ├── server.py                # Zero-dependency Webhook API (OCSF intake, correlation, HITL approval)
+│   └── console.html             # Glass-Box Case Trace & SHA-256 Evidence Provenance Console
 ├── soc/
+│   ├── ocsf.py                  # OCSF v1.x alert normalizer & entity extractor
+│   ├── store.py                 # Persistent SQLite Case & SHA-256 Evidence Provenance Store
+│   ├── correlator.py            # Multi-alert incident correlator & severity escalator
 │   ├── state.py                 # LangGraph AgentState TypedDict
 │   ├── graph.py                 # StateGraph definition & conditional routing
 │   ├── agents/
@@ -191,6 +208,9 @@ Contributions, issues, and PRs are very welcome! Milestones:
 - [x] Add **evaluation benchmark suite** for triage precision/recall/F1 and MITRE coverage across realistic alert corpora (`evals/run_triage_eval.py`)
 - [x] Add **live SIEM connectors** with offline mock fallback (Microsoft Sentinel, Splunk, Elastic Security under `soc/tools/`)
 - [x] Add **SOAR webhook & ticketing integrations** with offline mock fallback (Slack, Jira, ServiceNow in `soc/tools/soar_webhooks.py`)
+- [x] Add **OCSF alert normalization, SQLite case/evidence provenance store, multi-alert incident correlation, and Glass-Box Webhook Console** (`soc/ocsf.py`, `soc/store.py`, `soc/correlator.py`, `api/server.py`)
+- [ ] Add **MCP tool bus**, Identity/Cloud/EDR connectors (Entra ID, Okta, AWS CloudTrail, Wazuh), and deterministic **Policy Engine + Prompt-Injection Firewall** (`soc/policy.py`)
+- [ ] Expand to **100+ real-world & adversarial alert benchmark corpus** with public LLM-for-SOC leaderboard
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
 
