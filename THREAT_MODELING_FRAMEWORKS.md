@@ -61,14 +61,14 @@ This guide serves as a comprehensive reference for three foundational threat mod
 ---
 
 ## 🔄 Weekly Updates (Research & News)
-*Last Updated: 2026-12-18 14:47:18 UTC*
+*Last Updated: 2026-12-25 15:32:42 UTC*
 
 ### 📄 Latest Research (Arxiv)
-*   [Negotiation-Based Attacks on Language Model Agents](http://arxiv.org/abs/2612.29325v1) (2026-12-17)
-*   [Defining Software Development Pipeline Code Attacks](http://arxiv.org/abs/2612.25355v1) (2026-12-15)
-*   [Targeted Test Generation for Uncovering Cell-Embedded Hardware Trojans](http://arxiv.org/abs/2612.23340v1) (2026-12-14)
-*   [Would It Say That About Any System? Swap Tests Expose Generic Credit in LLM Threat-Model Evaluation](http://arxiv.org/abs/2612.23106v1) (2026-12-14)
-*   [Be Careful What LLM Agents Automate in HPC Scientific Workflows](http://arxiv.org/abs/2612.21307v1) (2026-12-14)
+*   [Cross-Carrier Composition Attacks: A Novel Attack Surface in Pluggable LLM Agent Harnesses](http://arxiv.org/abs/2612.41397v1) (2026-12-24)
+*   [Security of Mobile AI Agents: Threat Models, Attack Scenarios, and Defense-in-Depth](http://arxiv.org/abs/2612.40648v1) (2026-12-24)
+*   [Beyond Voting Blocs: Clone-Invariant Metric Entropy for DAO Decentralization](http://arxiv.org/abs/2612.40031v1) (2026-12-23)
+*   [Inference-Time Attention Manipulation](http://arxiv.org/abs/2612.39943v1) (2026-12-23)
+*   [Resource Cloaking: Injecting Content to Trigger Safeguards and Deny Agentic Auditing](http://arxiv.org/abs/2612.39062v1) (2026-12-23)
 
 ### 📰 Latest News
 No related news found this week.
