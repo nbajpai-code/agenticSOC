@@ -65,14 +65,55 @@ MITRE_RULES: List[Dict[str, object]] = [
     },
 ]
 
+# Extended Cloud, Container & Defense-Evasion MITRE ATT&CK rules (v3.3.0)
+EXTENDED_MITRE_RULES: List[Dict[str, object]] = [
+    {
+        "id": "T1098",
+        "name": "Account Manipulation",
+        "tactic": "Persistence / Privilege Escalation",
+        "keywords": ("iam policy attached", "backdoor role", "authorized_keys modified", "mfa disabled"),
+    },
+    {
+        "id": "T1548",
+        "name": "Abuse Elevation Control Mechanism",
+        "tactic": "Privilege Escalation / Defense Evasion",
+        "keywords": ("sudoers modified", "uac bypass", "setuid escalation", "privilege escalation"),
+    },
+    {
+        "id": "T1562",
+        "name": "Impair Defenses",
+        "tactic": "Defense Evasion",
+        "keywords": ("cloudtrail stopped", "edr disabled", "defender disabled", "auditd stopped", "logging disabled"),
+    },
+    {
+        "id": "T1070",
+        "name": "Indicator Removal",
+        "tactic": "Defense Evasion",
+        "keywords": ("event log cleared", "wevtutil cl", "history -c", "log tampering"),
+    },
+    {
+        "id": "T1552",
+        "name": "Unsecured Credentials",
+        "tactic": "Credential Access",
+        "keywords": ("aws_secret_access_key", "serviceaccount token", "imds credential", "metadata credential theft"),
+    },
+    {
+        "id": "T1610",
+        "name": "Deploy Container",
+        "tactic": "Defense Evasion / Execution",
+        "keywords": ("privileged container", "rogue container", "container escape", "hostpath mount"),
+    },
+]
 
-def map_text_to_mitre(text: str) -> List[Dict[str, str]]:
+
+def map_text_to_mitre(text: str, *, include_extended: bool = True) -> List[Dict[str, str]]:
     """Map alert or investigation text to matching MITRE ATT&CK techniques."""
     lowered = text.lower()
     matched: List[Dict[str, str]] = []
     seen_ids = set()
+    rules = MITRE_RULES + (EXTENDED_MITRE_RULES if include_extended else [])
 
-    for rule in MITRE_RULES:
+    for rule in rules:
         keywords = rule["keywords"]
         if any(kw in lowered for kw in keywords):
             tech_id = str(rule["id"])

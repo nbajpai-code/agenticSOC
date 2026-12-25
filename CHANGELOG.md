@@ -5,6 +5,15 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.3.0] - 2026-12-25
+
+### Added
+- **Autonomous Purple-Team & OWASP ASI01 Readiness Harness (`soc/purple_team.py`, `POST /api/v3/purple-team/run`, `agentic-soc purple-team`):** Runs 6 deterministic adversarial and resilience scenarios (OWASP ASI01 overrides & role-tag hijacks, fail-closed policy invariants, HITL containment gate bypasses, multi-stage kill-chain correlation, and benign-noise suppression) inside an isolated in-memory sandbox, producing a 0–100 Readiness Score, letter grade, and SHA-256 attestation digest without polluting tenant data.
+- **Threat Intelligence IOC Enrichment & Reputation Aggregator (`soc/enrichment.py`, `GET /api/v3/cases/{case_id}/enrich`, `POST /api/v3/intel/enrich`, `agentic-soc enrich`):** Combines imported STIX 2.1 indicators, offline threat-intel classification (RFC1918 vs external, DGA Shannon entropy, high-risk TLDs, privileged identity patterns, hash detection), and cross-case tenant prevalence into composite 0–100 IOC risk scores.
+- **24/7 SOC Shift Handoff & Analyst Escalation Digest (`soc/handoff.py`, `GET /api/v3/handoff`, `agentic-soc handoff`):** Generates shift-ready JSON and Markdown digests synthesizing open incidents ranked by severity × blast radius, pending HITL approvals, SLA breaches, autonomous threat-hunt leads, and SOAR outbox/DLQ backlogs.
+- **Extended Cloud, Container & Defense-Evasion MITRE ATT&CK Coverage (`soc/mitre.py`):** Added `EXTENDED_MITRE_RULES` (`T1098`, `T1548`, `T1562`, `T1070`, `T1552`, `T1610`) while preserving 100% benchmark parity with v1/v2 evaluation corpora.
+- **Enhanced Prometheus Metrics & Glass-Box Console v3.3 (`soc/telemetry.py`, `api/console.html`):** Added `agenticsoc_sla_compliance_pct` and `agenticsoc_detection_rules_total` gauges to `GET /metrics` plus one-click Purple-Team Readiness, Shift Handoff, and IOC Enrichment controls in the Console UI.
+
 ## [3.2.0] - 2026-12-25
 
 ### Added

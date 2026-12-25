@@ -112,9 +112,15 @@ curl -X POST http://127.0.0.1:8000/api/v2/alerts/batch \
   -H "Content-Type: application/json" -H "Idempotency-Key: batch-001" \
   -d '{"alerts": [{"title": "SSH Brute Force", "message": "15 failed logins from 192.168.1.50"}]}'
 curl "http://127.0.0.1:8000/api/v2/cases?limit=20&cursor=0"
+
+# v3.3 API: Attack Graph, ATT&CK Navigator v4.5, Detection Rules, Purple-Team Harness, IOC Enrichment & Shift Handoff
+curl http://127.0.0.1:8000/api/v3/mitre/navigator
+curl http://127.0.0.1:8000/api/v3/rules
+curl -X POST http://127.0.0.1:8000/api/v3/purple-team/run -H "Content-Type: application/json" -d '{}'
+curl http://127.0.0.1:8000/api/v3/handoff
 ```
 
-> 📦 **Releases & Upgrade Guides:** See [`CHANGELOG.md`](CHANGELOG.md), [`MIGRATION_v1_to_v2.md`](MIGRATION_v1_to_v2.md), [`MIGRATION_v2_to_v3.md`](MIGRATION_v2_to_v3.md), and [`SECURITY.md`](SECURITY.md). Install as a package via `pip install .` (`agentic-soc --version`, `agentic-soc serve`, `agentic-soc hunt`, `agentic-soc db-sql`).
+> 📦 **Releases & Upgrade Guides:** See [`CHANGELOG.md`](CHANGELOG.md), [`MIGRATION_v1_to_v2.md`](MIGRATION_v1_to_v2.md), [`MIGRATION_v2_to_v3.md`](MIGRATION_v2_to_v3.md), and [`SECURITY.md`](SECURITY.md). Install as a package via `pip install .` (`agentic-soc --version`, `agentic-soc serve`, `agentic-soc hunt`, `agentic-soc graph`, `agentic-soc navigator`, `agentic-soc rules`, `agentic-soc purple-team`, `agentic-soc enrich`, `agentic-soc handoff`, `agentic-soc db-sql`).
 
 ### 6. One-Command Turnkey Docker Cyber-Range Demo Lab
 Spin up the full Glass-Box Console + an automated multi-stage attack simulator (4-stage intrusion + OWASP ASI01 log-borne prompt injection + recurring benign noise) in one command:
@@ -254,6 +260,8 @@ Contributions, issues, and PRs are very welcome! Milestones:
 - [x] Add **MCP tool bus**, Identity/Cloud/EDR connectors (Entra ID, Okta, AWS CloudTrail, Wazuh), and deterministic **Policy Engine + OWASP ASI01 Prompt-Injection Firewall** (`soc/policy.py`, `soc/tools/mcp_bridge.py`, `soc/tools/identity_cloud_edr.py`)
 - [x] Expand to **100-alert multi-domain & OWASP ASI01 adversarial benchmark corpus**, public LLM-for-SOC leaderboard (`evals/LEADERBOARD.md`), and **Detection Engineering Agent** generating Sigma/KQL/SPL tuning rules (`soc/agents/detection_agent.py`, `GET /api/v1/tuning`)
 - [x] Add turnkey **Docker Compose cyber-range demo lab**, multi-tenant MSSP isolation, and OWASP ASI / NIST AI RMF compliance export bundle (`Dockerfile`, `docker-compose.demo.yml`, `scripts/attack_simulator.py`, `soc/tenant.py`, `soc/compliance.py`)
+- [x] Add **v3.0–v3.1 Autonomous SOC Core**: Threat-Hunting Engine (`soc/hunter.py`), Merkle-root Evidence Custody (`soc/custody.py`), Policy Sandbox (`soc/policy_sandbox.py`), SARIF 2.1.0 Exporter (`soc/sarif.py`), Executive Briefs (`soc/brief.py`), and SLA Tracker (`soc/sla.py`)
+- [x] Add **v3.2–v3.3 Attack Intelligence & Readiness**: Incident Attack Graph & Blast Radius (`soc/attack_graph.py`), MITRE ATT&CK Navigator v4.5 Exporter (`soc/navigator.py`), Live Detection-as-Code Rule Engine (`soc/rules.py`), Isolated Purple-Team & OWASP ASI01 Readiness Harness (`soc/purple_team.py`), IOC Enrichment Aggregator (`soc/enrichment.py`), and 24/7 SOC Shift Handoff Digest (`soc/handoff.py`)
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) and open [Issues](https://github.com/nbajpai-code/agenticSOC/issues) to grab a `good first issue` or propose a new security tool connector.
 

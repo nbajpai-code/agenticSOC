@@ -14,6 +14,7 @@ from typing import Any, Deque, Dict, List, Optional
 import uuid
 
 from soc.__version__ import __version__
+from soc.sla import compute_tenant_sla
 
 
 @dataclass
@@ -120,6 +121,7 @@ def render_prometheus_metrics(
     tenants: Any,
     *,
     security_counters: Optional[Dict[str, int]] = None,
+    detection_rules_count: Optional[int] = None,
 ) -> str:
     """Render Prometheus text exposition format (version 0.0.4)."""
     lines: List[str] = [
@@ -165,6 +167,16 @@ def render_prometheus_metrics(
         cost = float(m.get("estimated_cost_usd", 0.0))
         lines.append(f'agenticsoc_tokens_total{{tenant="{t_lbl}"}} {tokens}')
         lines.append(f'agenticsoc_cost_usd_total{{tenant="{t_lbl}"}} {cost:.6f}')
+
+        sla = compute_tenant_sla(store, tenant_id=tid)
+        lines.append(
+            f'agenticsoc_sla_compliance_pct{{tenant="{t_lbl}"}} {float(sla.get("sla_compliance_pct", 100.0)):.2f}'
+        )
+
+    if detection_rules_count is not None:
+        lines.append("# HELP agenticsoc_detection_rules_total Number of active Detection-as-Code rules.")
+        lines.append("# TYPE agenticsoc_detection_rules_total gauge")
+        lines.append(f"agenticsoc_detection_rules_total {int(detection_rules_count)}")
 
     sec = security_counters or {}
     lines.append("# HELP agenticsoc_rate_limited_total Total API requests rejected by rate limiter.")

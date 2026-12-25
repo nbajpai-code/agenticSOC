@@ -286,5 +286,29 @@ def build_openapi_spec(version: str = __version__) -> Dict[str, Any]:
                     "responses": {"200": {"description": "Historical backtest match summary"}},
                 }
             },
+            "/api/v3/purple-team/run": {
+                "post": {
+                    "summary": "Run isolated autonomous purple-team & OWASP ASI01 readiness self-test harness",
+                    "responses": {"200": {"description": "SHA-256 attested SOC readiness report"}},
+                }
+            },
+            "/api/v3/cases/{case_id}/enrich": {
+                "get": {
+                    "summary": "Enrich all extracted case IOCs across STIX 2.1, heuristics, DGA entropy, and tenant prevalence",
+                    "responses": {"200": {"description": "Enriched case IOC risk report"}},
+                }
+            },
+            "/api/v3/intel/enrich": {
+                "post": {
+                    "summary": "Perform ad-hoc IOC threat-intelligence reputation, DGA entropy, and prevalence lookup",
+                    "responses": {"200": {"description": "Enriched indicator risk score and signals"}},
+                }
+            },
+            "/api/v3/handoff": {
+                "get": {
+                    "summary": "Generate 24/7 SOC Shift Handoff & Analyst Escalation Digest (JSON + Markdown)",
+                    "responses": {"200": {"description": "Shift handoff report with priority cases, SLA breaches, and hunt leads"}},
+                }
+            },
         },
     }

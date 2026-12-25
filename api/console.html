@@ -42,8 +42,10 @@
 </head>
 <body>
   <header>
-    <h1>🛡️ agenticSOC · Glass-Box Case Trace Console v3.2</h1>
+    <h1>🛡️ agenticSOC · Glass-Box Case Trace Console v3.3</h1>
     <div class="actions">
+      <button class="secondary" onclick="runPurpleTeam()">🟣 Purple-Team Test</button>
+      <button class="secondary" onclick="loadHandoff()">📋 Shift Handoff</button>
       <button class="secondary" onclick="runHunt()">🔎 Autonomous Hunt</button>
       <a href="/api/v3/mitre/navigator" target="_blank"><button type="button" class="secondary">🗺️ ATT&amp;CK Navigator</button></a>
       <button class="secondary" onclick="refreshCases()">Refresh</button>
@@ -136,6 +138,7 @@
             <button class="danger" onclick="decide('${c.case_id}', false)">Reject / Close</button>
             <button onclick="runPlaybookDry('${c.case_id}')">Dry-Run Playbook</button>
             <button onclick="loadAttackGraph('${c.case_id}')">🕸️ Attack Graph</button>
+            <button onclick="loadEnrichment('${c.case_id}')">🧪 Enrich IOCs</button>
             <button onclick="loadBrief('${c.case_id}')">📝 Exec Brief</button>
             <button onclick="loadCustody('${c.case_id}')">🔐 Merkle Custody</button>
             <button onclick="loadSimilar('${c.case_id}')">Similar Cases</button>
@@ -211,6 +214,34 @@
       const findings = (env.data.findings || []).map(f => `[${f.hypothesis_id}] ${escapeHtml(f.title)} (confidence ${Math.round(f.confidence * 100)}%, cases=${f.matched_cases.length})`).join('<br/>') || 'No active hunt findings.';
       const target = document.getElementById('v2-panel') || document.getElementById('case-detail');
       target.innerHTML = `<div class="ev-row"><strong>Autonomous Threat Hunt (${env.data.findings_count} finding(s))</strong><div style="margin-top:4px;font-size:13px">${findings}</div></div>`;
+    }
+
+    async function loadEnrichment(caseId) {
+      const res = await fetch('/api/v3/cases/' + caseId + '/enrich');
+      const env = await res.json();
+      const d = env.data;
+      const rows = (d.indicators || []).map(i => `<code>${escapeHtml(i.indicator)}</code> — risk <strong>${i.risk_score}/100</strong> (${escapeHtml(i.verdict)}) · seen in ${i.prevalence.case_count} case(s)`).join('<br/>') || 'No indicators to enrich.';
+      document.getElementById('v2-panel').innerHTML =
+        `<div class="ev-row"><strong>IOC Enrichment Summary (max risk ${d.max_risk_score}/100)</strong><div style="margin-top:4px;font-size:13px">${rows}</div></div>`;
+    }
+
+    async function runPurpleTeam() {
+      const res = await fetch('/api/v3/purple-team/run', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' });
+      const env = await res.json();
+      const r = env.data;
+      const rows = (r.results || []).map(s => `${s.passed ? '✅' : '❌'} [${s.scenario_id}] ${escapeHtml(s.name)}`).join('<br/>');
+      const target = document.getElementById('v2-panel') || document.getElementById('case-detail');
+      target.innerHTML =
+        `<div class="ev-row"><strong>Purple-Team Readiness: ${r.readiness_score}% (${escapeHtml(r.readiness_grade)}) · OWASP ASI01 Block Rate ${r.owasp_asi01_block_rate_pct}%</strong>` +
+        `<div style="margin-top:4px;font-size:13px">${rows}</div><div class="hash">Attestation SHA-256: ${r.attestation_sha256}</div></div>`;
+    }
+
+    async function loadHandoff() {
+      const res = await fetch('/api/v3/handoff');
+      const env = await res.json();
+      const target = document.getElementById('v2-panel') || document.getElementById('case-detail');
+      target.innerHTML =
+        `<div class="ev-row"><strong>24/7 SOC Shift Handoff Digest</strong><pre style="white-space:pre-wrap;font-size:12px;margin:6px 0 0">${escapeHtml(env.data.markdown)}</pre></div>`;
     }
 
     async function decide(caseId, approved) {

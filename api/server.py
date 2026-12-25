@@ -39,6 +39,8 @@ from soc.bus import AlertEventBus  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
 from soc.correlator import IncidentCorrelator  # noqa: E402
 from soc.custody import build_custody_certificate, verify_custody_certificate  # noqa: E402
+from soc.enrichment import enrich_case_iocs, enrich_indicator  # noqa: E402
+from soc.handoff import generate_shift_handoff  # noqa: E402
 from soc.hunter import ThreatHunter  # noqa: E402
 from soc.memory import IncidentMemoryIndex  # noqa: E402
 from soc.navigator import export_attack_navigator_layer  # noqa: E402
@@ -46,6 +48,7 @@ from soc.outbox import DeliveryOutbox  # noqa: E402
 from soc.playbooks import PlaybookEngine  # noqa: E402
 from soc.policy import PolicyEngine  # noqa: E402
 from soc.policy_sandbox import simulate_policy_manifest  # noqa: E402
+from soc.purple_team import run_purple_team_assessment  # noqa: E402
 from soc.rules import DetectionRuleEngine  # noqa: E402
 from soc.sarif import export_case_to_sarif  # noqa: E402
 from soc.security import (  # noqa: E402
@@ -245,7 +248,10 @@ class AgenticSOCApp:
         # Public liveness, metrics, and schema routes bypass tenant rate/auth enforcement
         if upper == "GET" and path == "/metrics":
             prom = render_prometheus_metrics(
-                self.store, self.tenants, security_counters=self.security_counters
+                self.store,
+                self.tenants,
+                security_counters=self.security_counters,
+                detection_rules_count=len(self.rules.list_rules()),
             )
             return int(HTTPStatus.OK), "text/plain; version=0.0.4; charset=utf-8", prom
 
@@ -330,6 +336,42 @@ class AgenticSOCApp:
                     int(HTTPStatus.OK),
                     "application/json; charset=utf-8",
                     self._v3_envelope(sla, tenant_id=active_tenant),
+                )
+
+            if path == "/api/v3/handoff":
+                shift_label = (query.get("shift") or ["Current Shift"])[0]
+                handoff = generate_shift_handoff(
+                    self.store,
+                    tenant_id=active_tenant,
+                    outbox=self.outbox,
+                    bus=self.bus,
+                    hunter=self.hunter,
+                    shift_label=shift_label,
+                )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(handoff, tenant_id=active_tenant),
+                )
+
+            if path.startswith("/api/v3/cases/") and path.endswith("/enrich"):
+                case_id = path[len("/api/v3/cases/") : -len("/enrich")].strip("/")
+                enriched = enrich_case_iocs(
+                    self.store,
+                    case_id,
+                    stix_intel=self.stix_intel,
+                    tenant_id=active_tenant,
+                )
+                if not enriched:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(enriched, tenant_id=active_tenant),
                 )
 
             if path == "/api/v3/graph/summary":
@@ -613,6 +655,51 @@ class AgenticSOCApp:
 
         if upper == "POST":
             payload = body if isinstance(body, dict) else {}
+
+            if path == "/api/v3/purple-team/run":
+                scenario_ids = payload.get("scenario_ids")
+                if scenario_ids is not None and not isinstance(scenario_ids, list):
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": "Field 'scenario_ids' must be a list of scenario IDs."},
+                    )
+                try:
+                    assessment = run_purple_team_assessment(
+                        policy=self.policy,
+                        scenario_ids=[str(s) for s in scenario_ids] if scenario_ids else None,
+                    )
+                except KeyError as exc:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": str(exc)},
+                    )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(assessment, tenant_id=active_tenant),
+                )
+
+            if path == "/api/v3/intel/enrich":
+                indicator = str(payload.get("indicator") or "").strip()
+                if not indicator:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": "Field 'indicator' (non-empty string) is required."},
+                    )
+                enriched = enrich_indicator(
+                    indicator,
+                    store=self.store,
+                    stix_intel=self.stix_intel,
+                    tenant_id=active_tenant,
+                )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(enriched, tenant_id=active_tenant),
+                )
 
             if path == "/api/v3/rules":
                 try:

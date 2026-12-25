@@ -52,6 +52,20 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     sub.add_parser("rules", help="List built-in Detection-as-Code rules and SHA-256 digest")
 
+    p_pt = sub.add_parser("purple-team", help="Run isolated autonomous purple-team & OWASP ASI01 readiness harness")
+    p_pt.add_argument("--scenario", action="append", dest="scenarios", default=None)
+
+    p_enrich = sub.add_parser("enrich", help="Enrich an IOC indicator (IP, domain, user, hash)")
+    p_enrich.add_argument("indicator", help="Indicator to enrich (e.g., 185.220.101.42 or user:admin)")
+    p_enrich.add_argument("--db", default="agentic_soc.db")
+    p_enrich.add_argument("--tenant", default="default")
+
+    p_handoff = sub.add_parser("handoff", help="Generate 24/7 SOC Shift Handoff Digest")
+    p_handoff.add_argument("--db", default="agentic_soc.db")
+    p_handoff.add_argument("--tenant", default="default")
+    p_handoff.add_argument("--shift", default="Current Shift")
+    p_handoff.add_argument("--format", choices=["json", "markdown"], default="markdown")
+
     args = parser.parse_args(argv)
 
     if args.command == "serve":
@@ -147,6 +161,42 @@ def main(argv: Optional[List[str]] = None) -> int:
                 indent=2,
             )
         )
+        return 0
+
+    if args.command == "purple-team":
+        from soc.purple_team import run_purple_team_assessment
+
+        report = run_purple_team_assessment(scenario_ids=args.scenarios)
+        print(json.dumps(report, indent=2))
+        return 0 if report["all_invariants_passed"] else 1
+
+    if args.command == "enrich":
+        from soc.enrichment import enrich_indicator
+        from soc.store import CaseStore
+
+        store = CaseStore(args.db)
+        try:
+            res = enrich_indicator(args.indicator, store=store, tenant_id=args.tenant)
+            print(json.dumps(res, indent=2))
+        finally:
+            store.close()
+        return 0
+
+    if args.command == "handoff":
+        from soc.handoff import generate_shift_handoff
+        from soc.store import CaseStore
+
+        store = CaseStore(args.db)
+        try:
+            report = generate_shift_handoff(
+                store, tenant_id=args.tenant, shift_label=args.shift
+            )
+            if args.format == "markdown":
+                print(report["markdown"], end="")
+            else:
+                print(json.dumps(report, indent=2))
+        finally:
+            store.close()
         return 0
 
     parser.print_help()
