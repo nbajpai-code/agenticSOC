@@ -211,7 +211,7 @@
     async function runHunt() {
       const res = await fetch('/api/v3/hunts/run', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}' });
       const env = await res.json();
-      const findings = (env.data.findings || []).map(f => `[${f.hypothesis_id}] ${escapeHtml(f.title)} (confidence ${Math.round(f.confidence * 100)}%, cases=${f.matched_cases.length})`).join('<br/>') || 'No active hunt findings.';
+      const findings = (env.data.findings || []).map(f => `[${f.hypothesis_id}] ${escapeHtml(f.hypothesis_name || f.title || '')} (confidence ${Math.round(f.confidence * 100)}%, cases=${(f.matched_case_ids || []).length})`).join('<br/>') || 'No active hunt findings.';
       const target = document.getElementById('v2-panel') || document.getElementById('case-detail');
       target.innerHTML = `<div class="ev-row"><strong>Autonomous Threat Hunt (${env.data.findings_count} finding(s))</strong><div style="margin-top:4px;font-size:13px">${findings}</div></div>`;
     }

@@ -117,9 +117,11 @@ def generate_shift_handoff(
     md_lines.extend(["", "## Autonomous Threat-Hunt Leads"])
     if hunt_report["findings"]:
         for f in hunt_report["findings"]:
+            fname = f.get("hypothesis_name") or f.get("title") or f["hypothesis_id"]
+            fcases = f.get("matched_case_ids") or f.get("matched_cases") or []
             md_lines.append(
-                f"- `{f['hypothesis_id']}` **{f['title']}** — confidence `{int(round(f['confidence'] * 100))}%`, "
-                f"cases: {', '.join(f['matched_cases'][:5])}"
+                f"- `{f['hypothesis_id']}` **{fname}** — confidence `{int(round(f['confidence'] * 100))}%`, "
+                f"cases: {', '.join(fcases[:5])}"
             )
     else:
         md_lines.append("_No active hunt leads triggered._")

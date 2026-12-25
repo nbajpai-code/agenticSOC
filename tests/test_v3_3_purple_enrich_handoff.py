@@ -128,20 +128,22 @@ def test_shift_handoff_expanded_mitre_prometheus_and_cli(tmp_path: Path):
             "POST",
             "/api/v1/alerts",
             {
-                "title": "Ransomware Activity on File Server",
-                "message": "Encrypted files and ransom note detected on host fs-01 from 185.220.101.42",
+                "title": "Ransomware & Outbound C2 Beacon on File Server",
+                "message": "Encrypted files, ransom note, and outbound C2 beacon detected on host fs-01 from 185.220.101.42",
                 "severity": "critical",
             },
             tenant_id="default",
         )
 
-        # Shift handoff API
+        # Shift handoff API (deterministically exercises hunt-lead rendering too)
         st, _, env = app.dispatch("GET", "/api/v3/handoff?shift=Night+Shift", tenant_id="default")
         assert st == 200
         ho = env["data"]
         assert ho["shift_label"] == "Night Shift"
         assert ho["open_cases_count"] == 1
         assert ho["pending_hitl_count"] == 1
+        assert ho["hunt_findings_count"] >= 1
+        assert "HUNT-003" in ho["markdown"]
         assert "# SOC Shift Handoff Digest" in ho["markdown"]
 
         # Prometheus metrics now include SLA compliance and detection rule count
