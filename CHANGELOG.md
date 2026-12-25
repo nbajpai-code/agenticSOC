@@ -5,6 +5,12 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.5.0] - 2026-12-25
+
+### Added
+- **Zero-Trust Blast-Radius & Lateral-Movement Containment Simulator (`soc/blast_radius.py`, #71, #74):** BFS lateral-movement reachability over IAM/network graphs, crown-jewel exposure scoring, choke-point isolation ranking, and SHA-256 containment plans.
+- **Threat-Intel IOC Exponential Decay & Multi-Feed Consensus Scorer (`soc/ioc_scoring.py`, #72, #75):** Indicator-type half-life decay (IP/URL/domain/SHA-256), multi-feed consensus confidence, TLP metadata, and automated blocklist expiration.
+
 ## [3.4.0] - 2026-12-25
 
 ### Added
