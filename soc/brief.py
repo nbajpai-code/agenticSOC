@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from soc.attack_graph import build_case_attack_graph
 from soc.custody import build_custody_certificate
 
 
@@ -22,6 +23,12 @@ def generate_executive_brief(
         return None
 
     custody = build_custody_certificate(store, case_id, tenant_id=tenant_id) or {}
+    attack_graph = build_case_attack_graph(case)
+    blast = attack_graph["blast_radius"]
+    kill_chain_str = (
+        " -> ".join(stage["tactic"] for stage in attack_graph["kill_chain"])
+        or "_No kill-chain stages mapped._"
+    )
     mitre_items: List[str] = []
     for t in case.get("mitre_techniques") or []:
         if isinstance(t, dict):
@@ -50,6 +57,11 @@ def generate_executive_brief(
         "## MITRE ATT&CK Coverage",
         ", ".join(mitre_items) if mitre_items else "_None mapped._",
         "",
+        "## Attack Graph & Blast Radius",
+        f"- **Blast Radius Score:** `{blast['score']}/100` (`{blast['tier'].upper()}`)",
+        f"- **Kill-Chain Progression:** {kill_chain_str}",
+        f"- **Pivot Entities:** `{blast['pivot_entity_count']}` | **Affected Hosts:** `{blast['affected_hosts']}` | **Affected Users:** `{blast['affected_users']}`",
+        "",
         "## Correlated Entities",
         ", ".join(f"`{e}`" for e in (case.get("entity_keys") or [])) or "_None extracted._",
         "",
@@ -72,5 +84,6 @@ def generate_executive_brief(
         "severity": case.get("severity"),
         "status": case.get("status"),
         "merkle_root": custody.get("merkle_root"),
+        "blast_radius_score": blast["score"],
         "markdown": "\n".join(md_lines) + "\n",
     }

@@ -39,6 +39,19 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_hunt.add_argument("--tenant", default="default")
     p_hunt.add_argument("--hypothesis", default=None)
 
+    p_graph = sub.add_parser("graph", help="Build incident attack graph, blast radius, and Mermaid diagram")
+    p_graph.add_argument("case_id", help="Target case ID (e.g., CASE-XXXXXXXX)")
+    p_graph.add_argument("--db", default="agentic_soc.db")
+    p_graph.add_argument("--tenant", default="default")
+    p_graph.add_argument("--format", choices=["json", "mermaid"], default="json")
+
+    p_nav = sub.add_parser("navigator", help="Export MITRE ATT&CK Navigator v4.5 layer JSON")
+    p_nav.add_argument("--db", default="agentic_soc.db")
+    p_nav.add_argument("--tenant", default="default")
+    p_nav.add_argument("--case", dest="case_id", default=None)
+
+    sub.add_parser("rules", help="List built-in Detection-as-Code rules and SHA-256 digest")
+
     args = parser.parse_args(argv)
 
     if args.command == "serve":
@@ -89,6 +102,51 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(json.dumps(report, indent=2))
         finally:
             store.close()
+        return 0
+
+    if args.command == "graph":
+        from soc.attack_graph import build_case_attack_graph
+        from soc.store import CaseStore
+
+        store = CaseStore(args.db)
+        try:
+            case = store.get_case(args.case_id, tenant_id=args.tenant)
+            if not case:
+                print(f"Case '{args.case_id}' not found.", file=sys.stderr)
+                return 1
+            graph = build_case_attack_graph(case)
+            if args.format == "mermaid":
+                print(graph["mermaid"])
+            else:
+                print(json.dumps(graph, indent=2))
+        finally:
+            store.close()
+        return 0
+
+    if args.command == "navigator":
+        from soc.navigator import export_attack_navigator_layer
+        from soc.store import CaseStore
+
+        store = CaseStore(args.db)
+        try:
+            layer = export_attack_navigator_layer(
+                store, tenant_id=args.tenant, case_id=args.case_id
+            )
+            print(json.dumps(layer, indent=2))
+        finally:
+            store.close()
+        return 0
+
+    if args.command == "rules":
+        from soc.rules import DetectionRuleEngine
+
+        engine = DetectionRuleEngine()
+        print(
+            json.dumps(
+                {"rules": engine.list_rules(), "ruleset_sha256": engine.digest()},
+                indent=2,
+            )
+        )
         return 0
 
     parser.print_help()

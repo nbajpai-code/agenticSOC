@@ -1,0 +1,184 @@
+"""
+MITRE ATT&CK Navigator v4.5 Layer Exporter for agenticSOC (v3.2.0).
+
+Exports tenant-wide or single-case ATT&CK technique telemetry into a
+spec-compliant MITRE ATT&CK Navigator Layer JSON document that can be imported
+directly into https://mitre-attack.github.io/attack-navigator/.
+
+Zero extra dependencies (Python stdlib only).
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from soc.__version__ import __version__
+from soc.mitre import MITRE_RULES
+from soc.ocsf import SEVERITY_ORDER
+
+NAVIGATOR_SPEC_VERSION = "4.5"
+ATTACK_VERSION = "15"
+
+_SEVERITY_COLORS: Dict[str, str] = {
+    "critical": "#f7768e",
+    "high": "#ff9e64",
+    "medium": "#e0af68",
+    "low": "#9ece6a",
+}
+
+_TACTIC_SHORTNAME: Dict[str, str] = {
+    "Reconnaissance": "reconnaissance",
+    "Resource Development": "resource-development",
+    "Initial Access": "initial-access",
+    "Execution": "execution",
+    "Persistence": "persistence",
+    "Privilege Escalation": "privilege-escalation",
+    "Defense Evasion": "defense-evasion",
+    "Credential Access": "credential-access",
+    "Discovery": "discovery",
+    "Lateral Movement": "lateral-movement",
+    "Collection": "collection",
+    "Command and Control": "command-and-control",
+    "Exfiltration": "exfiltration",
+    "Impact": "impact",
+}
+
+
+def _primary_tactic_slug(tactic_str: str) -> str:
+    first = tactic_str.split("/")[0].strip()
+    return _TACTIC_SHORTNAME.get(first, first.lower().replace(" ", "-"))
+
+
+def export_attack_navigator_layer(
+    store: Any,
+    *,
+    tenant_id: str = "default",
+    case_id: Optional[str] = None,
+    limit: int = 500,
+) -> Dict[str, Any]:
+    """Export an ATT&CK Navigator v4.5 layer JSON for a tenant or specific case."""
+    if case_id:
+        single = store.get_case(case_id, tenant_id=tenant_id)
+        cases = [single] if single else []
+    else:
+        summaries = store.list_cases(limit=limit, tenant_id=tenant_id)
+        cases = [
+            full
+            for s in summaries
+            if (full := store.get_case(s["case_id"], tenant_id=tenant_id)) is not None
+        ]
+
+    tech_hits: Dict[str, Dict[str, Any]] = {}
+    tactic_counts: Dict[str, int] = defaultdict(int)
+
+    for c in cases:
+        cid = str(c["case_id"])
+        sev = str(c.get("severity", "medium")).lower()
+        sev_rank = SEVERITY_ORDER.get(sev, 2)
+        for t in c.get("mitre_techniques") or []:
+            if not isinstance(t, dict) or not t.get("id"):
+                continue
+            tid = str(t["id"])
+            tname = str(t.get("name") or tid)
+            tactic = str(t.get("tactic") or "Discovery")
+            rec = tech_hits.setdefault(
+                tid,
+                {
+                    "techniqueID": tid,
+                    "name": tname,
+                    "tactic": _primary_tactic_slug(tactic),
+                    "tactic_label": tactic,
+                    "score": 0,
+                    "max_severity": "low",
+                    "max_severity_rank": 0,
+                    "case_ids": [],
+                },
+            )
+            rec["score"] += 1
+            if cid not in rec["case_ids"]:
+                rec["case_ids"].append(cid)
+            if sev_rank > rec["max_severity_rank"]:
+                rec["max_severity_rank"] = sev_rank
+                rec["max_severity"] = sev
+            tactic_counts[tactic.split("/")[0].strip()] += 1
+
+    techniques_payload: List[Dict[str, Any]] = []
+    for tid in sorted(tech_hits.keys()):
+        rec = tech_hits[tid]
+        techniques_payload.append(
+            {
+                "techniqueID": rec["techniqueID"],
+                "tactic": rec["tactic"],
+                "score": rec["score"],
+                "color": _SEVERITY_COLORS.get(rec["max_severity"], "#e0af68"),
+                "comment": (
+                    f"{rec['name']} — observed in {len(rec['case_ids'])} case(s): "
+                    f"{', '.join(rec['case_ids'][:10])} (max severity: {rec['max_severity']})"
+                ),
+                "enabled": True,
+                "showSubtechniques": False,
+            }
+        )
+
+    catalog_ids = sorted(str(r["id"]) for r in MITRE_RULES)
+    observed_ids = sorted(tech_hits.keys())
+    unobserved_ids = [tid for tid in catalog_ids if tid not in tech_hits]
+    max_score = max((t["score"] for t in techniques_payload), default=1)
+
+    layer_name = (
+        f"agenticSOC — {case_id} ({tenant_id})"
+        if case_id
+        else f"agenticSOC — Tenant '{tenant_id}' ATT&CK Heatmap"
+    )
+
+    return {
+        "name": layer_name,
+        "versions": {
+            "attack": ATTACK_VERSION,
+            "navigator": NAVIGATOR_SPEC_VERSION,
+            "layer": "4.5",
+        },
+        "domain": "enterprise-attack",
+        "description": (
+            f"Generated by agenticSOC v{__version__} at "
+            f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} "
+            f"across {len(cases)} case(s)."
+        ),
+        "filters": {"platforms": ["Linux", "macOS", "Windows", "Cloud", "Identity Provider", "Network"]},
+        "sorting": 3,
+        "layout": {
+            "layout": "side",
+            "aggregateFunction": "average",
+            "showID": True,
+            "showName": True,
+            "showAggregateScores": True,
+        },
+        "hideDisabled": False,
+        "techniques": techniques_payload,
+        "gradient": {
+            "colors": ["#9ece6a", "#e0af68", "#ff9e64", "#f7768e"],
+            "minValue": 0,
+            "maxValue": max_score,
+        },
+        "legendItems": [
+            {"label": "Critical Severity Hit", "color": "#f7768e"},
+            {"label": "High Severity Hit", "color": "#ff9e64"},
+            {"label": "Medium Severity Hit", "color": "#e0af68"},
+            {"label": "Low Severity Hit", "color": "#9ece6a"},
+        ],
+        "metadata": [
+            {"name": "generator", "value": f"agenticSOC v{__version__}"},
+            {"name": "tenant_id", "value": tenant_id},
+            {"name": "cases_analyzed", "value": str(len(cases))},
+            {"name": "techniques_observed", "value": str(len(observed_ids))},
+            {"name": "catalog_rules_total", "value": str(len(catalog_ids))},
+        ],
+        "x_agenticsoc_summary": {
+            "cases_analyzed": len(cases),
+            "techniques_observed": observed_ids,
+            "unobserved_catalog_techniques": unobserved_ids,
+            "tactic_hit_counts": dict(sorted(tactic_counts.items())),
+        },
+    }

@@ -30,6 +30,10 @@ from api.openapi import build_openapi_spec  # noqa: E402
 from soc.__version__ import __version__  # noqa: E402
 from soc.adapters import SUPPORTED_VENDORS, adapt_vendor_webhook  # noqa: E402
 from soc.agents.detection_agent import generate_tuning_bundle  # noqa: E402
+from soc.attack_graph import (  # noqa: E402
+    build_case_attack_graph,
+    build_tenant_attack_summary,
+)
 from soc.brief import generate_executive_brief  # noqa: E402
 from soc.bus import AlertEventBus  # noqa: E402
 from soc.compliance import generate_compliance_bundle  # noqa: E402
@@ -37,10 +41,12 @@ from soc.correlator import IncidentCorrelator  # noqa: E402
 from soc.custody import build_custody_certificate, verify_custody_certificate  # noqa: E402
 from soc.hunter import ThreatHunter  # noqa: E402
 from soc.memory import IncidentMemoryIndex  # noqa: E402
+from soc.navigator import export_attack_navigator_layer  # noqa: E402
 from soc.outbox import DeliveryOutbox  # noqa: E402
 from soc.playbooks import PlaybookEngine  # noqa: E402
 from soc.policy import PolicyEngine  # noqa: E402
 from soc.policy_sandbox import simulate_policy_manifest  # noqa: E402
+from soc.rules import DetectionRuleEngine  # noqa: E402
 from soc.sarif import export_case_to_sarif  # noqa: E402
 from soc.security import (  # noqa: E402
     SecurityConfig,
@@ -119,6 +125,7 @@ class AgenticSOCApp:
         self.memory = IncidentMemoryIndex()
         self.outbox = DeliveryOutbox()
         self.hunter = ThreatHunter()
+        self.rules = DetectionRuleEngine()
         self.security = security or SecurityConfig()
         self.rate_limiter = TokenBucketRateLimiter(
             rate_per_sec=self.security.rate_limit_rps,
@@ -157,6 +164,26 @@ class AgenticSOCApp:
                 f"entity_keys={case_after.get('entity_keys', [])}",
                 json.dumps({"matches": stix_hits}),
             )
+
+        alerts_list = case_after.get("alerts") or []
+        latest_alert = alerts_list[-1] if alerts_list else {}
+        eval_text = (
+            f"{latest_alert.get('title', '')} {latest_alert.get('message', '')}".strip()
+            or str(raw_alert)
+        )
+        rule_eval = self.rules.evaluate_text(eval_text, severity=result.severity)
+        effective_severity = result.severity
+        if rule_eval["matched_count"] > 0:
+            effective_severity = rule_eval["effective_severity"]
+            if effective_severity != result.severity:
+                self.store.update_case(result.case_id, severity=effective_severity)
+            self.store.record_evidence(
+                result.case_id,
+                "detection_rule_engine",
+                f"alert_id={result.alert_id}; rules={[m['rule_id'] for m in rule_eval['matches']]}",
+                json.dumps(rule_eval),
+            )
+
         self.tenants.record_usage(
             active_tenant,
             model="heuristic",
@@ -169,15 +196,23 @@ class AgenticSOCApp:
             tenant_id=active_tenant,
             attributes={
                 "soc.case_id": result.case_id,
-                "soc.severity": result.severity,
+                "soc.severity": effective_severity,
                 "soc.is_new_case": result.is_new_case,
                 "soc.alert_count": result.alert_count,
                 "soc.stix_hits": len(stix_hits),
+                "soc.rule_hits": rule_eval["matched_count"],
             },
         )
         resp_body = asdict(result)
+        resp_body["severity"] = effective_severity
         if stix_hits:
             resp_body["stix_matches"] = stix_hits
+        if rule_eval["matched_count"] > 0:
+            resp_body["rule_matches"] = rule_eval["matches"]
+            if rule_eval["recommended_playbooks"]:
+                resp_body["recommended_playbooks"] = rule_eval["recommended_playbooks"]
+            if rule_eval["suppressed"]:
+                resp_body["rule_suppressed"] = True
         return resp_body
 
     def close(self) -> None:
@@ -295,6 +330,57 @@ class AgenticSOCApp:
                     int(HTTPStatus.OK),
                     "application/json; charset=utf-8",
                     self._v3_envelope(sla, tenant_id=active_tenant),
+                )
+
+            if path == "/api/v3/graph/summary":
+                summary = build_tenant_attack_summary(self.store, tenant_id=active_tenant)
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(summary, tenant_id=active_tenant),
+                )
+
+            if path.startswith("/api/v3/cases/") and path.endswith("/graph"):
+                case_id = path[len("/api/v3/cases/") : -len("/graph")].strip("/")
+                case = self.store.get_case(case_id, tenant_id=active_tenant)
+                if not case:
+                    return (
+                        int(HTTPStatus.NOT_FOUND),
+                        "application/json; charset=utf-8",
+                        {"error": f"Case '{case_id}' not found."},
+                    )
+                graph = build_case_attack_graph(case)
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(graph, tenant_id=active_tenant),
+                )
+
+            if path == "/api/v3/mitre/navigator":
+                target_case = (query.get("case_id") or [None])[0]
+                layer = export_attack_navigator_layer(
+                    self.store,
+                    tenant_id=active_tenant,
+                    case_id=target_case,
+                )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    layer,
+                )
+
+            if path == "/api/v3/rules":
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(
+                        {
+                            "rules": self.rules.list_rules(),
+                            "rule_count": len(self.rules.list_rules()),
+                            "ruleset_sha256": self.rules.digest(),
+                        },
+                        tenant_id=active_tenant,
+                    ),
                 )
 
             if path.startswith("/api/v3/cases/") and path.endswith("/sarif"):
@@ -527,6 +613,42 @@ class AgenticSOCApp:
 
         if upper == "POST":
             payload = body if isinstance(body, dict) else {}
+
+            if path == "/api/v3/rules":
+                try:
+                    rule = self.rules.register_rule(payload)
+                except ValueError as exc:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": str(exc)},
+                    )
+                return (
+                    int(HTTPStatus.CREATED),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(
+                        {"rule": rule.to_dict(), "ruleset_sha256": self.rules.digest()},
+                        tenant_id=active_tenant,
+                    ),
+                )
+
+            if path == "/api/v3/rules/test":
+                rule_payload = payload.get("rule") if isinstance(payload.get("rule"), dict) else payload
+                try:
+                    report = self.rules.backtest_rule(
+                        rule_payload, self.store, tenant_id=active_tenant
+                    )
+                except ValueError as exc:
+                    return (
+                        int(HTTPStatus.BAD_REQUEST),
+                        "application/json; charset=utf-8",
+                        {"error": str(exc)},
+                    )
+                return (
+                    int(HTTPStatus.OK),
+                    "application/json; charset=utf-8",
+                    self._v3_envelope(report, tenant_id=active_tenant),
+                )
 
             if path == "/api/v3/hunts/run":
                 hyp_id = payload.get("hypothesis_id")

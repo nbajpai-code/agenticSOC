@@ -252,5 +252,39 @@ def build_openapi_spec(version: str = __version__) -> Dict[str, Any]:
                     "responses": {"200": {"description": "Tenant SLA compliance metrics"}},
                 }
             },
+            "/api/v3/cases/{case_id}/graph": {
+                "get": {
+                    "summary": "Build incident attack graph, blast radius score, kill-chain progression, and Mermaid diagram",
+                    "responses": {"200": {"description": "Incident attack graph payload"}},
+                }
+            },
+            "/api/v3/graph/summary": {
+                "get": {
+                    "summary": "Summarize tenant blast radius rankings and cross-case pivot entities",
+                    "responses": {"200": {"description": "Tenant attack graph summary"}},
+                }
+            },
+            "/api/v3/mitre/navigator": {
+                "get": {
+                    "summary": "Export MITRE ATT&CK Navigator v4.5 layer JSON heatmap across tenant or case",
+                    "responses": {"200": {"description": "ATT&CK Navigator v4.5 layer JSON"}},
+                }
+            },
+            "/api/v3/rules": {
+                "get": {
+                    "summary": "List active Detection-as-Code rules and SHA-256 ruleset digest",
+                    "responses": {"200": {"description": "Active detection rules"}},
+                },
+                "post": {
+                    "summary": "Register or update a live Detection-as-Code escalation, suppression, or playbook rule",
+                    "responses": {"201": {"description": "Registered rule and updated ruleset digest"}},
+                },
+            },
+            "/api/v3/rules/test": {
+                "post": {
+                    "summary": "Dry-run backtest a candidate Detection-as-Code rule against historical tenant cases",
+                    "responses": {"200": {"description": "Historical backtest match summary"}},
+                }
+            },
         },
     }

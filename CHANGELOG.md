@@ -5,6 +5,14 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.0] - 2026-12-25
+
+### Added
+- **Incident Attack Graph & Kill-Chain Reconstruction (`soc/attack_graph.py`, `GET /api/v3/cases/{case_id}/graph`, `GET /api/v3/graph/summary`, `agentic-soc graph`):** Builds directed entity-alert-technique-tactic attack graphs, computes deterministic 0–100 Blast Radius scores, detects cross-alert pivot entities, orders MITRE Enterprise kill-chain stage progression, and exports Mermaid flowcharts (also embedded into Executive Incident Briefs).
+- **MITRE ATT&CK Navigator v4.5 Layer Exporter (`soc/navigator.py`, `GET /api/v3/mitre/navigator`, `agentic-soc navigator`):** Generates spec-compliant ATT&CK Navigator v4.5 heatmap layers across a tenant or single case with severity color coding, technique scores, case comments, and catalog coverage gaps.
+- **Live Detection-as-Code Rule Engine (`soc/rules.py`, `GET/POST /api/v3/rules`, `POST /api/v3/rules/test`, `agentic-soc rules`):** Evaluates declarative escalation, playbook-recommendation, tagging, and maintenance-suppression rules during live alert ingestion with SHA-256 ruleset digests, tamper-evident evidence logging, and dry-run historical backtesting before activation.
+- **Glass-Box Console v3.2 (`api/console.html`):** Added live SLA compliance KPI, one-click Attack Graph & Blast Radius viewer, Executive Brief preview, Merkle Custody verifier, SARIF 2.1.0 download, ATT&CK Navigator export, and Autonomous Hunt trigger.
+
 ## [3.1.0] - 2026-12-24
 
 ### Added
