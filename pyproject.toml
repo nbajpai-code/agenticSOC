@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agentic-soc"
-version = "3.3.1"
+version = "3.4.0"
 description = "Open-source Glass-Box Agentic SOC: OCSF correlation, Policy-as-Code & OWASP ASI01 guard, MCP bus, Sigma/KQL tuning, and multi-tenant compliance."
 readme = "README.md"
 license = {text = "MIT"}

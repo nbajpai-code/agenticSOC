@@ -5,6 +5,12 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.4.0] - 2026-12-25
+
+### Added
+- **Canary / Honeytoken Deception Engine (`soc/deception.py`, #68):** Zero-false-positive honeytoken tripwire registry for decoy AWS keys, S3 buckets, SSH keys, and DB credentials emitting OCSF Detection Findings with MITRE ATT&CK mapping and SHA-256 chain-of-custody digests.
+- **SOC KPI & MTTD/MTTR Executive Scorecard (`soc/kpi.py`, #69):** Computes MTTD, MTTR, P95 containment latency, false-positive rate, autonomous containment ratio, SLA attainment, and SHA-256 executive scorecards.
+
 ## [3.3.1] - 2026-12-25
 
 ### Fixed
