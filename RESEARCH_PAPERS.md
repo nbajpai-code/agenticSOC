@@ -1,6 +1,6 @@
 # Agentic AI & SOC Research Papers
 
-Last Updated: 2026-12-21 17:38:14 UTC
+Last Updated: 2026-12-28 18:39:17 UTC
 
 This list is automatically updated weekly.
 
