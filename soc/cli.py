@@ -66,6 +66,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_handoff.add_argument("--shift", default="Current Shift")
     p_handoff.add_argument("--format", choices=["json", "markdown"], default="markdown")
 
+    p_iam = sub.add_parser("iam-audit", help="Run Cloud IAM / Non-Human Identity privilege-escalation audit")
+    p_iam.add_argument("--max-key-age-days", type=int, default=90)
+    p_iam.add_argument("--stale-days", type=int, default=60)
+
+    p_noise = sub.add_parser("noise-audit", help="Run autonomous detection-rule drift and alert-fatigue noise audit")
+    p_noise.add_argument("--max-fpr", type=float, default=0.50)
+
     args = parser.parse_args(argv)
 
     if args.command == "serve":
@@ -197,6 +204,60 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(json.dumps(report, indent=2))
         finally:
             store.close()
+        return 0
+
+    if args.command == "iam-audit":
+        from soc.iam_drift import IdentityPrincipal, audit_iam_principals
+
+        sample = [
+            IdentityPrincipal(
+                principal_id="svc-ci-deployer",
+                principal_type="service_account",
+                permissions=("iam:PassRole", "lambda:CreateFunction", "sts:AssumeRole"),
+                key_age_days=145,
+                external_trust=True,
+                last_used_days=2,
+            ),
+            IdentityPrincipal(
+                principal_id="svc-metrics-reader",
+                principal_type="service_account",
+                permissions=("cloudwatch:GetMetricData",),
+                key_age_days=15,
+                last_used_days=1,
+            ),
+        ]
+        report = audit_iam_principals(
+            sample,
+            max_key_age_days=args.max_key_age_days,
+            stale_days=args.stale_days,
+        )
+        print(json.dumps(report.to_dict(), indent=2))
+        return 0
+
+    if args.command == "noise-audit":
+        from soc.noise_tuner import RuleTelemetry, analyze_alert_noise
+
+        sample_rules = [
+            RuleTelemetry(
+                rule_id="SIGMA-001",
+                rule_name="Internal Port Scan Detection",
+                total_alerts=80,
+                true_positives=12,
+                false_positives=68,
+                avg_triage_minutes=5.0,
+                top_noisy_entities=("qualys-scanner-01",),
+            ),
+            RuleTelemetry(
+                rule_id="SIGMA-002",
+                rule_name="LSASS Memory Access",
+                total_alerts=25,
+                true_positives=23,
+                false_positives=2,
+                avg_triage_minutes=8.0,
+            ),
+        ]
+        report = analyze_alert_noise(sample_rules, max_fpr=args.max_fpr)
+        print(json.dumps(report.to_dict(), indent=2))
         return 0
 
     parser.print_help()

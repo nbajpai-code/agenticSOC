@@ -5,6 +5,12 @@ All notable changes to **agenticSOC** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.6.0] - 2026-12-29
+
+### Added
+- **Cloud IAM & Non-Human Identity (NHI) Privilege-Escalation Analyzer (`soc/iam_drift.py`, `agentic-soc iam-audit`):** Detects wildcard admin permissions, toxic cloud privilege-escalation pairs (`iam:PassRole` + `lambda:CreateFunction`/`ec2:RunInstances`, `iam:AttachRolePolicy`, `iam:CreatePolicyVersion`, `secretsmanager:GetSecretValue` + `s3:PutObject`), external trust exposure, missing MFA, over-aged static keys, and dormant identities with MITRE ATT&CK mapping and SHA-256 attestation digests.
+- **Autonomous Detection-Rule Drift & Alert-Fatigue Noise Optimizer (`soc/noise_tuner.py`, `agentic-soc noise-audit`):** Evaluates per-rule precision, false-positive rate, and wasted Tier-1 analyst hours, recommending `KEEP`, `TUNE_THRESHOLD`, `ADD_ENTITY_EXCLUSION`, or `DISABLE_OR_REWRITE` with recoverable analyst capacity and SHA-256 digests.
+
 ## [3.5.0] - 2026-12-25
 
 ### Added
