@@ -99,14 +99,14 @@ This guide covers security vulnerabilities, defenses, and best practices for cri
 ---
 
 ## 🔄 Weekly Updates (Research & News)
-*Last Updated: 2026-12-23 15:27:41 UTC*
+*Last Updated: 2026-12-30 15:44:05 UTC*
 
 ### 📄 Latest Research (Arxiv)
+*   [Efficient One-Way Private Set Union Secure Against Malicious Senders from Symmetric-Key Techniques](http://arxiv.org/abs/2612.39540v1) (2026-12-23)
 *   [Beyond Signature Speed:Post-Quantum Attestation for Large-Scale PLC Deployments](http://arxiv.org/abs/2612.06716v1) (2026-12-04)
 *   [Compositional Symbolic Reasoning for Diffie--Hellman Group Operations](http://arxiv.org/abs/2612.06040v1) (2026-12-03)
 *   [The Revision Is the Evidence: Evolution-Aware Retrieval for Auditing 5G Security Standards](http://arxiv.org/abs/2611.39386v1) (2026-11-29)
 *   [Implementation of a 1D Gaussian-modulated CV-QKD under finite-size parameter estimation](http://arxiv.org/abs/2611.17250v1) (2026-11-12)
-*   [Finite-Key Readiness and Authentication-Key Replenishment in QKD-Assisted UAV Edge Computing](http://arxiv.org/abs/2611.14461v1) (2026-11-10)
 
 ### 📰 Latest News
 No telecom-specific news found this week.
