@@ -184,3 +184,16 @@ Obsidian argues that AI Security is fundamentally an **Identity** problem.
 - **2026-11-02** [From Reactive to Proactive: Empowering SOC Teams with the Wiz Red and Blue Agents](https://www.wiz.io/blog/soc-alerts-red-and-blue-agents) - *Wiz Blog*
 - **2026-11-24** [Recent Trends and Tactics of Agentic AI Attacks](https://unit42.paloaltonetworks.com/autonomous-ai-agent-threat-campaigns/) - *Palo Alto Networks Unit 42*
 - **2026-11-12** [Attackers Use Autonomous AI to Target Semiconductor, Defense and Civil Society Sectors](https://unit42.paloaltonetworks.com/cairn-framework-ai-autonomous-attacks/) - *Palo Alto Networks Unit 42*
+- **2026-12-23** [Santa’s Second List: Which AI Agents Are Naughty or Nice?](https://www.wiz.io/blog/naughty-nice-list-ai-agents) - *Wiz Blog*
+- **2026-12-16** [Break the Identity Chain: Stop AI-Powered Attacks That Move Across People, Workloads, and AI Agents](https://www.wiz.io/blog/break-the-identity-chain) - *Wiz Blog*
+- **2026-12-15** [NemesIIS Aftermath: What Attackers Ran on 6,000 IIS Servers, Seen Without an Agent](https://www.wiz.io/blog/nemesiis-aftermath-agentless-post-exploitation) - *Wiz Blog*
+- **2026-12-11** [Introducing Wiz Supply Chain Gateway](https://www.wiz.io/blog/introducing-wiz-supply-chain-gateway) - *Wiz Blog*
+- **2026-12-10** [Meet Wiz Dev Companion, security that works inside your coding agent](https://www.wiz.io/blog/introducing-wiz-dev-companion) - *Wiz Blog*
+- **2026-12-08** [What Autonomous Offensive Testing Reveals About Modern Cloud Exploitability](https://www.wiz.io/blog/ai-offensive-security-report-key-takeaways) - *Wiz Blog*
+- **2026-12-04** [Fast, Governed Cloud Response: Wiz Cloud Remediation and Response Is Now Generally Available](https://www.wiz.io/blog/wiz-cloud-remediation-and-response-generally-available) - *Wiz Blog*
+- **2026-12-03** [Wiz AIDR: Evolving Detection and Response for the Agentic Era](https://www.wiz.io/blog/wiz-aidr) - *Wiz Blog*
+- **2026-12-02** [Introducing Wiz for SaaS: Protect Critical Business Platforms with the Security Graph](https://www.wiz.io/blog/introducing-wiz-for-saas-security) - *Wiz Blog*
+- **2026-12-21** [Breaking the Agentic Attack Lifecycle: Tactical Defense Against Agentic Offensive Frameworks](https://unit42.paloaltonetworks.com/defense-against-agentic-offensive-frameworks/) - *Palo Alto Networks Unit 42*
+- **2026-12-16** [The Future of OAuth Threats](https://unit42.paloaltonetworks.com/future-of-oauth-threats/) - *Palo Alto Networks Unit 42*
+- **2026-12-09** [How Agentic AI Is Changing the Healthcare Cyberthreat Landscape](https://unit42.paloaltonetworks.com/agentic-ai-healthcare-landscape/) - *Palo Alto Networks Unit 42*
+- **2026-12-07** [Palo Alto Networks AI Security Research Accepted to the NeurIPS 2026 Main Conference](https://unit42.paloaltonetworks.com/neurips-conference-ai-security-research/) - *Palo Alto Networks Unit 42*
