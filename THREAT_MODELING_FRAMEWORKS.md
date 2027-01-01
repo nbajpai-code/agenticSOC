@@ -61,14 +61,14 @@ This guide serves as a comprehensive reference for three foundational threat mod
 ---
 
 ## 🔄 Weekly Updates (Research & News)
-*Last Updated: 2026-12-25 15:32:42 UTC*
+*Last Updated: 2027-01-01 16:28:16 UTC*
 
 ### 📄 Latest Research (Arxiv)
-*   [Cross-Carrier Composition Attacks: A Novel Attack Surface in Pluggable LLM Agent Harnesses](http://arxiv.org/abs/2612.41397v1) (2026-12-24)
-*   [Security of Mobile AI Agents: Threat Models, Attack Scenarios, and Defense-in-Depth](http://arxiv.org/abs/2612.40648v1) (2026-12-24)
-*   [Beyond Voting Blocs: Clone-Invariant Metric Entropy for DAO Decentralization](http://arxiv.org/abs/2612.40031v1) (2026-12-23)
-*   [Inference-Time Attention Manipulation](http://arxiv.org/abs/2612.39943v1) (2026-12-23)
-*   [Resource Cloaking: Injecting Content to Trigger Safeguards and Deny Agentic Auditing](http://arxiv.org/abs/2612.39062v1) (2026-12-23)
+*   [Threat Protection Configuration for AI-Assisted Programming](http://arxiv.org/abs/2612.49152v1) (2026-12-30)
+*   [Privacy Challenges in Data Stewardship at Higher Education Institutions in the USA](http://arxiv.org/abs/2612.48993v1) (2026-12-30)
+*   [Full-Parameter Extraction of GPT-2-Style Transformers under Finite-Precision Discrete-Token Queries](http://arxiv.org/abs/2612.48674v1) (2026-12-30)
+*   [Endogenous Agile AFDM for Security in 6G and Beyond: Principles, Applications and Key Technologies](http://arxiv.org/abs/2612.47652v1) (2026-12-30)
+*   [Domain-Specific Attacks are Necessary for Measuring Agent Robustness](http://arxiv.org/abs/2612.45896v1) (2026-12-29)
 
 ### 📰 Latest News
 No related news found this week.
